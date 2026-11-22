@@ -1,0 +1,30 @@
+# macOS system files
+.DS_Store
+._*
+.Spotlight-V100
+.Trashes
+
+# Editors & note-taking tools
+.obsidian/
+.vscode/
+*.swp
+
+# Secrets, credentials & environment variables (OPSEC)
+.env
+.env.*
+!.env.example
+*.key
+*.pem
+*.crt
+*.p12
+*.ovpn
+*.kdbx
+*secrets*
+*credentials*
+
+# Network device & VM configuration backups
+*.bak
+*.backup
+*.bin
+*.tar.gz
+*.zip

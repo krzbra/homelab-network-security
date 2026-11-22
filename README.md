@@ -1,1 +1,86 @@
-# homelab-network-security
+# Network & Cybersecurity Homelab
+
+![Status](https://img.shields.io/badge/Status-In%20Progress-yellow?style=flat-square)
+![Focus](https://img.shields.io/badge/Focus-Networking%20%26%20Cybersecurity-blue?style=flat-square)
+![Firewall](https://img.shields.io/badge/Firewall-OpenWrt-00B5E2?style=flat-square&logo=openwrt&logoColor=white)
+![Hypervisor](https://img.shields.io/badge/Hypervisor-Proxmox%20VE-E57000?style=flat-square&logo=proxmox&logoColor=white)
+![Containers](https://img.shields.io/badge/Containers-Docker-2496ED?style=flat-square&logo=docker&logoColor=white)
+![SIEM](https://img.shields.io/badge/SIEM-Wazuh-00A9E0?style=flat-square)
+
+A hands-on networking and cybersecurity laboratory built using **Design-First** and **Docs-as-Code** methodologies. The environment simulates a segmented enterprise network isolated from the home LAN, designed to practice L2/L3 networking, zone-based firewalling, virtualization, containerization, Active Directory administration, and security monitoring (SIEM).
+
+---
+
+## Key Objectives
+
+* **Network Engineering (L2/L3):** Implement IEEE 802.1Q VLAN segmentation, Router-on-a-Stick inter-VLAN routing, and structured trunk/access port topologies across multi-tier managed switches.
+* **Network Security:** Configure a Zone-Based Firewall (OpenWrt) enforcing a *Default Deny* policy, granular ACL matrices, and strict isolation from the upstream home network.
+* **Virtualization & Containers:** Deploy and manage dual Proxmox VE hosts with VLAN-aware networking and containerized core infrastructure (DNS filtering, reverse proxy).
+* **Identity & Systems:** Build, administer, and harden an Active Directory lab environment alongside Cisco Modeling Labs (CML) simulations.
+* **Security Operations (SOC):** Centralize telemetry, infrastructure monitoring, and threat detection using Wazuh (SIEM/XDR) and Zabbix.
+
+---
+
+## Hardware Topology
+
+```mermaid
+flowchart TB
+    ISP(("Internet")) --> UBQ["Home LAN<br/>(Ubiquiti)"]
+    UBQ -->|"WAN"| FW["GL.iNet Brume 2<br/>(OpenWrt Firewall & Router)"]
+    FW -->|"802.1Q Trunk"| CORE["TP-Link SG105E<br/>(Core Switch)"]
+
+    CORE -->|"Trunk"| SW1["TP-Link SG108E #1<br/>(Access Switch)"]
+    CORE -->|"Trunk"| SW2["TP-Link SG108E #2<br/>(Access Switch)"]
+
+    SW1 --> T630["T630 (Proxmox VE)<br/>Docker: DNS & NPM"]
+    SW1 --> RPI["Raspberry Pi 5<br/>Auxiliary Node"]
+    SW2 --> MiniPC["MiniPC (Proxmox VE)<br/>Wazuh SIEM & Zabbix"]
+    SW2 --> PC["Workstation PC<br/>Active Directory VMs & CML"]
+```
+
+---
+
+## Hardware Inventory (BOM)
+
+| Device | Role | Planned Stack / Services |
+| :--- | :--- | :--- |
+| **GL.iNet Brume 2** | Edge Router & Firewall | OpenWrt, 802.1Q VLAN routing, Zone-Based Firewall, ACLs |
+| **TP-Link SG105E** | Core Switch (L2) | Inter-switch 802.1Q trunking |
+| **2x TP-Link SG108E** | Access Switches (L2) | Port-level VLAN segmentation (Trunk / Access) |
+| **T630** | Virtualization Host #1 | Proxmox VE, Docker (AdGuard Home / Pi-hole, Nginx Proxy Manager) |
+| **MiniPC** | Virtualization Host #2 (SOC) | Proxmox VE, Wazuh (SIEM/XDR), Zabbix |
+| **Raspberry Pi 5** | Auxiliary Infrastructure Node | TBD (Secondary DNS / Proxmox QDevice / Bastion Host) |
+| **Workstation PC** | Compute & Simulation Node | Active Directory Lab VMs, Cisco Modeling Labs (CML) |
+
+---
+
+## Implementation Roadmap
+
+* [x] **Phase 0:** Repository initialization, documentation framework, and OPSEC rules
+* [ ] **Phase 1:** IPAM design, VLAN schema, switch port mapping, and ACL matrix
+* [ ] **Phase 2:** Physical network deployment (Brume 2 + TP-Link switches) and isolation verification
+* [ ] **Phase 3:** Proxmox VE installation (T630, MiniPC) and core Docker services (DNS, NPM)
+* [ ] **Phase 4:** Monitoring & SIEM stack deployment (Wazuh, Zabbix) with log ingestion
+* [ ] **Phase 5:** Active Directory lab build, GPO hardening, and attack/defense detection scenarios
+
+---
+
+## Repository Structure
+
+| Path | Description |
+| :--- | :--- |
+| [`diagrams/`](diagrams/) | Physical and logical network diagrams (`.drawio.svg`, `.png`) |
+| [`docs/01-architecture/`](docs/01-architecture/) | High-Level Design (HLD), design assumptions, and hardware specifications |
+| [`docs/02-networking/`](docs/02-networking/) | IPAM table, VLAN plan, switch port allocation, and firewall ACL matrix |
+| [`docs/03-virtualization-docker/`](docs/03-virtualization-docker/) | Proxmox VE networking/storage setup and Docker service architecture |
+| [`docs/04-active-directory/`](docs/04-active-directory/) | AD domain hierarchy, OU structure, GPOs, and hardening checklists |
+| [`docs/05-cybersecurity/`](docs/05-cybersecurity/) | SIEM/monitoring configuration and security lab reports |
+| [`docs/adr/`](docs/adr/) | Architecture Decision Records documenting key engineering trade-offs |
+| [`docs/troubleshooting/`](docs/troubleshooting/) | Root Cause Analysis (RCA) logs for resolved infrastructure issues |
+| [`configs/`](configs/) | Sanitized configuration templates (`docker-compose.yml`, `.env.example`, network configs) |
+
+---
+
+## Security & OPSEC Notice
+
+All configuration files, screenshots, and logs published in this repository are sanitized prior to commit. Sensitive data—including credentials, API tokens, private keys, and real public IP addresses—are excluded via `.gitignore` or replaced with RFC 5737 documentation ranges and placeholders.

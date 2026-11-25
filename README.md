@@ -59,7 +59,7 @@ flowchart TB
 ## Implementation Roadmap
 
 * [x] **Phase 0:** Repository initialization, documentation framework, and OPSEC rules
-* [ ] **Phase 1:** IPAM design, VLAN schema, switch port mapping, and ACL matrix
+* [x] **Phase 1:** IPAM design, VLAN schema, switch port mapping, and ACL matrix
 * [ ] **Phase 2:** Physical network deployment (Brume 2 + TP-Link switches) and isolation verification
 * [ ] **Phase 3:** Proxmox VE installation (T630, MiniPC) and core Docker services (DNS, NPM)
 * [ ] **Phase 4:** Monitoring & SIEM stack deployment (Wazuh, Zabbix) with log ingestion

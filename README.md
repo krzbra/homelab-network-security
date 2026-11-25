@@ -23,6 +23,8 @@ A hands-on networking and cybersecurity laboratory built using **Design-First** 
 
 ## Hardware Topology
 
+![Homelab Physical Topology](diagrams/homelab.drawio.svg)
+
 ```mermaid
 flowchart TB
     ISP(("Internet")) --> UBQ["Home LAN<br/>(Ubiquiti)"]

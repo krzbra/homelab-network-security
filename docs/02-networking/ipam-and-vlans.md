@@ -1,0 +1,80 @@
+# IP Address Management (IPAM) & VLAN Architecture
+
+This document serves as the single source of truth for Layer 2 VLAN segmentation, Layer 3 IPv4 subnetting, static IP reservations, and internal DNS naming across the homelab network.
+
+## Address Space Overview
+
+* **Upstream Transit (Home LAN Isolation):** `192.168.199.24/30` (Ubiquiti VLAN 199 — isolated from home LAN, internet access only, untrusted WAN side)
+* **Internal Lab Supernet:** `10.10.0.0/16` (summarized block for future routing/VPN)
+* **Subnetting Convention:** `10.10.<VLAN_ID>.0/24` — the third octet directly mirrors the 802.1Q VLAN ID for immediate readability in firewall logs, Wazuh alerts, and Zabbix metrics.
+
+---
+
+## VLAN Allocation Table
+
+| VLAN ID | Name / Zone | Subnet (CIDR) | Gateway | DHCP Pool | Purpose & Scope |
+| :--- | :--- | :--- | :--- | :--- | :--- |
+| **199** | `WAN-TRANSIT` | `192.168.199.24/30` | `192.168.199.25` *(Ubiquiti)* | Fixed Reservation (`.26`) | Isolated upstream uplink separating lab from home network |
+| **10** | `INFRA` | `10.10.10.0/24` | `10.10.10.1` (`gate`) | Disabled *(Static)* | Core infrastructure VMs/LXCs on T630 (Docker: DNS, NPM) & Raspberry Pi 5 |
+| **20** | `SOC` | `10.10.20.0/24` | `10.10.20.1` (`gate`) | Disabled *(Static)* | Security monitoring & SIEM stack on MiniPC (Wazuh, Zabbix) |
+| **30** | `AD-LAB` | `10.10.30.0/24` | `10.10.30.1` (`gate`) | `10.10.30.100–200` | Active Directory domain controllers, Windows clients, and CML lab |
+| **99** | `MGMT` | `10.10.99.0/24` | `10.10.99.1` (`gate`) | Disabled *(Static)* | Out-of-band management (router, switches, Proxmox UI/SSH, rescue port) |
+| **666** | `BLACKHOLE` | *Unrouted (L2 only)* | None | Disabled | Security parking VLAN for unused / administratively down ports |
+
+---
+
+## Host IP Allocation Standard
+
+Every `/24` lab subnet follows a consistent host addressing scheme:
+
+| Host Range | Allocation Purpose |
+| :--- | :--- |
+| `.1` | Default Gateway (`gate` — GL.iNet Brume 2) |
+| `.2 – .9` | Network infrastructure (managed switches) |
+| `.10 – .49` | Physical hosts, hypervisors, and static infrastructure VMs/LXC containers |
+| `.50 – .99` | Administrative workstations and static test nodes |
+| `.100 – .200` | Dynamic DHCP pool (enabled only in client-facing VLANs such as `AD-LAB`) |
+| `.201 – .254` | Reserved for future expansion |
+
+---
+
+## Static IP Registry
+
+### Upstream WAN Transit (`VLAN 199` — Untrusted)
+
+| IP Address | Identifier | Device | Interface / Role | Status |
+| :--- | :--- | :--- | :--- | :--- |
+| `192.168.199.25` | `upstream-gw` | Ubiquiti Gateway | Upstream default gateway for VLAN 199 | **Active** |
+| `192.168.199.26` | `gate-wan` | GL.iNet Brume 2 | WAN uplink (DHCP reservation; **no MGMT access**) | **Active** |
+
+### Management Plane (`VLAN 99`)
+
+| IP Address | Hostname / FQDN | Device | Interface / Role | Status |
+| :--- | :--- | :--- | :--- | :--- |
+| `10.10.99.1` | `gate.mgmt.example.com` | GL.iNet Brume 2 | LAN / Management interface & Default Gateway | Planned |
+| `10.10.99.2` | `core-switch.mgmt.example.com` | TP-Link TL-SG105E | Core L2 switch management IP | Planned |
+| `10.10.99.3` | `access-switch-1.mgmt.example.com` | TP-Link TL-SG108E | Access switch #1 management IP | Planned |
+| `10.10.99.4` | `access-switch-2.mgmt.example.com` | TP-Link TL-SG108E | Access switch #2 management IP | Planned |
+| `10.10.99.10` | `pve-t630.mgmt.example.com` | HP T630 | Proxmox VE host (`NIC 1` / `vmbr0`) | Planned |
+| `10.10.99.11` | `pve-minipc.mgmt.example.com` | MiniPC | Proxmox VE host (`NIC 1` / `vmbr0`) | Planned |
+| `10.10.99.50` | `admin-mac.mgmt.example.com` | Admin Workstation | Static IP for Rescue Port / Management | Planned |
+
+### Services & Security Operations (`VLAN 10` & `VLAN 20`)
+
+| IP Address | Hostname / FQDN | Host / Platform | Planned Role | Status |
+| :--- | :--- | :--- | :--- | :--- |
+| `10.10.10.10` | `docker-infra.lab.example.com` | T630 VM (`vmbr1`, Tag `10`) | Docker host (AdGuard Home / Pi-hole, NPM) | Reserved |
+| `10.10.10.11–19` | *Reserved Pool* | T630 VMs / LXC (`vmbr1`, Tag `10`) | Additional infrastructure VMs and LXC containers | Reserved |
+| `10.10.10.20` | `rpi5.lab.example.com` | Raspberry Pi 5 (Physical) | Auxiliary infrastructure node (TBD) | Reserved |
+| `10.10.20.10` | `wazuh.lab.example.com` | MiniPC VM (`vmbr1`, Tag `20`) | Wazuh SIEM / XDR server | Reserved |
+| `10.10.20.11` | `zabbix.lab.example.com` | MiniPC VM (`vmbr1`, Tag `20`) | Zabbix monitoring server | Reserved |
+
+---
+
+## Internal DNS Namespace (`example.com`)
+
+The lab leverages a privately registered domain (`example.com`, managed via Cloudflare) using a **Split-Horizon DNS** design to support valid internal HTTPS certificates (DNS-01 wildcard challenge) without exposing lab services to the internet:
+
+* **`mgmt.example.com`** — Internal management interfaces (local DNS only)
+* **`lab.example.com`** — Core lab web UIs served behind Nginx Proxy Manager (local DNS only)
+* **`ad.example.com`** — Dedicated Active Directory domain namespace (delegated to AD DC in Phase 5)

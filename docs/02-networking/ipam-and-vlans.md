@@ -7,19 +7,20 @@ This document serves as the single source of truth for Layer 2 VLAN segmentation
 * **Upstream Transit (Home LAN Isolation):** `192.168.199.24/30` (Ubiquiti VLAN 199 — isolated from home LAN, internet access only, untrusted WAN side)
 * **Internal Lab Supernet:** `10.10.0.0/16` (summarized block for future routing/VPN)
 * **Subnetting Convention:** `10.10.<VLAN_ID>.0/24` — the third octet directly mirrors the 802.1Q VLAN ID for immediate readability in firewall logs, Wazuh alerts, and Zabbix metrics.
+* **Temporary Upstream DNS:** Until internal AdGuard Home (`10.10.10.10`) is deployed in Phase 3, `gate` overrides peer-advertised WAN DNS with public resolvers (`1.1.1.1`, `9.9.9.9`) to maintain strict home LAN isolation.
 
 ---
 
 ## VLAN Allocation Table
 
-| VLAN ID | Name / Zone | Subnet (CIDR) | Gateway | DHCP Pool | Purpose & Scope |
-| :--- | :--- | :--- | :--- | :--- | :--- |
-| **199** | `WAN-TRANSIT` | `192.168.199.24/30` | `192.168.199.25` *(Ubiquiti)* | Fixed Reservation (`.26`) | Isolated upstream uplink separating lab from home network |
-| **10** | `INFRA` | `10.10.10.0/24` | `10.10.10.1` (`gate`) | Disabled *(Static)* | Core infrastructure VMs/LXCs on T630 (Docker: DNS, NPM) & Raspberry Pi 5 |
-| **20** | `SOC` | `10.10.20.0/24` | `10.10.20.1` (`gate`) | Disabled *(Static)* | Security monitoring & SIEM stack on MiniPC (Wazuh, Zabbix) |
-| **30** | `AD-LAB` | `10.10.30.0/24` | `10.10.30.1` (`gate`) | `10.10.30.100–200` | Active Directory domain controllers, Windows clients, and CML lab |
-| **99** | `MGMT` | `10.10.99.0/24` | `10.10.99.1` (`gate`) | Disabled *(Static)* | Out-of-band management (router, switches, Proxmox UI/SSH, rescue port) |
-| **666** | `BLACKHOLE` | *Unrouted (L2 only)* | None | Disabled | Security parking VLAN for unused / administratively down ports |
+| VLAN ID | Name / Zone | Subnet (CIDR) | Gateway | DHCP Pool | Router Status (`gate`) | Purpose & Scope |
+| :--- | :--- | :--- | :--- | :--- | :--- | :--- |
+| **199** | `WAN-TRANSIT` | `192.168.199.24/30` | `192.168.199.25` *(Ubiquiti)* | Fixed Reservation (`.26`) | **Active** | Isolated upstream uplink separating lab from home network |
+| **10** | `INFRA` | `10.10.10.0/24` | `10.10.10.1` (`gate`) | Disabled *(Static)* | **Configured** | Core infrastructure VMs/LXCs on T630 (Docker: DNS, NPM) & Raspberry Pi 5 |
+| **20** | `SOC` | `10.10.20.0/24` | `10.10.20.1` (`gate`) | Disabled *(Static)* | **Configured** | Security monitoring & SIEM stack on MiniPC (Wazuh, Zabbix) |
+| **30** | `AD-LAB` | `10.10.30.0/24` | `10.10.30.1` (`gate`) | `10.10.30.100–200` | **Configured** | Active Directory domain controllers, Windows clients, and CML lab |
+| **99** | `MGMT` | `10.10.99.0/24` | `10.10.99.1` (`gate`) | Disabled *(Static)* | **Active** | Out-of-band management (router, switches, Proxmox UI/SSH, rescue port) |
+| **666** | `BLACKHOLE` | *Unrouted (L2 only)* | None | Disabled | *L2 Switch Only* | Security parking VLAN for unused / administratively down ports |
 
 ---
 
@@ -51,13 +52,13 @@ Every `/24` lab subnet follows a consistent host addressing scheme:
 
 | IP Address | Hostname / FQDN | Device | Interface / Role | Status |
 | :--- | :--- | :--- | :--- | :--- |
-| `10.10.99.1` | `gate.mgmt.example.com` | GL.iNet Brume 2 | LAN / Management interface & Default Gateway | Planned |
+| `10.10.99.1` | `gate.mgmt.example.com` | GL.iNet Brume 2 | LAN / Management interface & Default Gateway | **Active** |
 | `10.10.99.2` | `core-switch.mgmt.example.com` | TP-Link TL-SG105E | Core L2 switch management IP | Planned |
 | `10.10.99.3` | `access-switch-1.mgmt.example.com` | TP-Link TL-SG108E | Access switch #1 management IP | Planned |
 | `10.10.99.4` | `access-switch-2.mgmt.example.com` | TP-Link TL-SG108E | Access switch #2 management IP | Planned |
 | `10.10.99.10` | `pve-t630.mgmt.example.com` | HP T630 | Proxmox VE host (`NIC 1` / `vmbr0`) | Planned |
 | `10.10.99.11` | `pve-minipc.mgmt.example.com` | MiniPC | Proxmox VE host (`NIC 1` / `vmbr0`) | Planned |
-| `10.10.99.50` | `admin-mac.mgmt.example.com` | Admin Workstation | Static IP for Rescue Port / Management | Planned |
+| `10.10.99.50` | `admin-mac.mgmt.example.com` | Admin Workstation | Static IP for Rescue Port / Management | **Active** |
 
 ### Services & Security Operations (`VLAN 10` & `VLAN 20`)
 

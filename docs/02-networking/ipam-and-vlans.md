@@ -13,14 +13,14 @@ This document serves as the single source of truth for Layer 2 VLAN segmentation
 
 ## VLAN Allocation Table
 
-| VLAN ID | Name / Zone | Subnet (CIDR) | Gateway | DHCP Pool | Router Status (`gate`) | Purpose & Scope |
+| VLAN ID | Name / Zone | Subnet (CIDR) | Gateway | DHCP Pool | Status | Purpose & Scope |
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
 | **199** | `WAN-TRANSIT` | `192.168.199.24/30` | `192.168.199.25` *(Ubiquiti)* | Fixed Reservation (`.26`) | **Active** | Isolated upstream uplink separating lab from home network |
-| **10** | `INFRA` | `10.10.10.0/24` | `10.10.10.1` (`gate`) | Disabled *(Static)* | **Configured** | Core infrastructure VMs/LXCs on T630 (Docker: DNS, NPM) & Raspberry Pi 5 |
+| **10** | `INFRA` | `10.10.10.0/24` | `10.10.10.1` (`gate`) | Disabled *(Static)* | **Active (Core Verified)** | Core infrastructure VMs/LXCs on T630 (Docker: DNS, NPM) & Raspberry Pi 5 |
 | **20** | `SOC` | `10.10.20.0/24` | `10.10.20.1` (`gate`) | Disabled *(Static)* | **Configured** | Security monitoring & SIEM stack on MiniPC (Wazuh, Zabbix) |
 | **30** | `AD-LAB` | `10.10.30.0/24` | `10.10.30.1` (`gate`) | `10.10.30.100–200` | **Configured** | Active Directory domain controllers, Windows clients, and CML lab |
 | **99** | `MGMT` | `10.10.99.0/24` | `10.10.99.1` (`gate`) | Disabled *(Static)* | **Active** | Out-of-band management (router, switches, Proxmox UI/SSH, rescue port) |
-| **666** | `BLACKHOLE` | *Unrouted (L2 only)* | None | Disabled | *L2 Switch Only* | Security parking VLAN for unused / administratively down ports |
+| **666** | `BLACKHOLE` | *Unrouted (L2 only)* | None | Disabled | **Active (L2 Only)** | Security parking VLAN for unused / administratively down ports |
 
 ---
 
@@ -53,9 +53,9 @@ Every `/24` lab subnet follows a consistent host addressing scheme:
 | IP Address | Hostname / FQDN | Device | Interface / Role | Status |
 | :--- | :--- | :--- | :--- | :--- |
 | `10.10.99.1` | `gate.mgmt.example.com` | GL.iNet Brume 2 | LAN / Management interface & Default Gateway | **Active** |
-| `10.10.99.2` | `core-switch.mgmt.example.com` | TP-Link TL-SG105E | Core L2 switch management IP | Planned |
-| `10.10.99.3` | `access-switch-1.mgmt.example.com` | TP-Link TL-SG108E | Access switch #1 management IP | Planned |
-| `10.10.99.4` | `access-switch-2.mgmt.example.com` | TP-Link TL-SG108E | Access switch #2 management IP | Planned |
+| `10.10.99.2` | `core-switch.mgmt.example.com` | TP-Link TL-SG105E | Core L2 switch management IP | **Active** |
+| `10.10.99.3` | `access-switch-1.mgmt.example.com` | TP-Link TL-SG108E | Access switch #1 management IP | **Active** |
+| `10.10.99.4` | `access-switch-2.mgmt.example.com` | TP-Link TL-SG108E | Access switch #2 management IP | **Active** |
 | `10.10.99.10` | `pve-t630.mgmt.example.com` | HP T630 | Proxmox VE host (`NIC 1` / `vmbr0`) | Planned |
 | `10.10.99.11` | `pve-minipc.mgmt.example.com` | MiniPC | Proxmox VE host (`NIC 1` / `vmbr0`) | Planned |
 | `10.10.99.50` | `admin-mac.mgmt.example.com` | Admin Workstation | Static IP for Rescue Port / Management | **Active** |

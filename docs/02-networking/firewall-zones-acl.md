@@ -88,7 +88,9 @@ Rules are evaluated top-to-bottom. Any traffic not explicitly matched falls thro
 
 ## 4. Verification Status
 
-* [x] **MGMT (`VLAN 99`) Outbound Internet & DNS:** Verified from `10.10.99.50` (`admin-mac`) directly attached to `gate` — DNS resolution via `10.10.99.1` and HTTPS browsing succeed after disabling Network Acceleration.
+* [x] **MGMT (`VLAN 99`) Outbound Internet & DNS (`FW-13`):** Verified from `10.10.99.50` (`admin-mac`) — DNS resolution via `10.10.99.1` and HTTPS browsing succeed after disabling Network Acceleration.
 * [x] **Upstream Home LAN Isolation (`FW-01`):** Verified — home LAN AdGuard and RFC 1918 targets are unreachable from `VLAN 99`.
-* [ ] **Inter-VLAN Isolation (`VLAN 10 / 20 / 30` → `VLAN 99`):** Pending managed switch deployment (`core-switch` & `access-switch-1/2`).
-* [ ] **Router Input Protection (`IN-03`):** Pending test from a host placed in `VLAN 10 (INFRA)`.
+* [x] **`VLAN 10 (INFRA)` 802.1Q Trunk, Gateway ICMP (`IN-02`) & Outbound Internet (`FW-10`):** Verified on 2026-11-27 via macOS virtual VLAN interface (`10.10.10.50`) on `core-switch` Port 2 — `ping 10.10.10.1` (`0.0%` loss, ~1.8 ms avg) and `curl -I https://cloudflare.com` (`HTTP/2 301`) succeeded.
+* [x] **Inter-VLAN Isolation (`VLAN 10` → `VLAN 99` / `FW-03`):** Verified on 2026-11-27 — `ping 10.10.99.2` from `10.10.10.50` returned `100.0% packet loss`.
+* [x] **Router Input Protection (`IN-03`):** Verified on 2026-11-27 — `nc -vz -G 3 10.10.10.1 80` from `10.10.10.50` returned `Operation timed out` (confirming silent `DROP`).
+* [ ] **Edge Switch End-to-End Verification (`VLAN 10`, `VLAN 20`, `VLAN 30` + DHCP `IN-01`):** Pending test on `access-switch-1` and `access-switch-2` edge ports.

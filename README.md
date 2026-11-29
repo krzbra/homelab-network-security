@@ -60,8 +60,8 @@ flowchart TB
 
 * [x] **Phase 0:** Repository initialization, documentation framework, and OPSEC rules
 * [x] **Phase 1:** IPAM design, VLAN schema, switch port mapping, and ACL matrix
-* [ ] **Phase 2:** Physical network deployment — `gate` and all 3 TP-Link switches (`core-switch`, `access-switch-1/2`) active; edge-port VLAN verification pending
-* [ ] **Phase 3:** Proxmox VE installation (T630, MiniPC) and core Docker services (DNS, NPM)
+* [x] **Phase 2:** Physical network deployment & verification — `gate`, all 3 TP-Link switches (`core-switch`, `access-switch-1/2`), edge-port VLAN tests, and dual-NIC Proxmox VE onboarding (`pve-t630`, `pve-minipc`) complete
+* [ ] **Phase 3:** Core infrastructure deployment on `pve-t630` (`VLAN 10`) — Docker host (`10.10.10.10`), Split-Horizon DNS (AdGuard Home), and Nginx Proxy Manager with Cloudflare DNS-01 wildcard SSL
 * [ ] **Phase 4:** Monitoring & SIEM stack deployment (Wazuh, Zabbix) with log ingestion
 * [ ] **Phase 5:** Active Directory lab build, GPO hardening, and attack/defense detection scenarios
 

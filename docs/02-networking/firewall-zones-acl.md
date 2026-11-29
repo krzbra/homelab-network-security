@@ -1,6 +1,6 @@
 # Firewall Zones & ACL Matrix (`gate` — OpenWrt)
 
-* **Deployment Status:** Deployed on `gate` (2026-11-26) — Inter-VLAN end-to-end verification pending switch configuration.
+* **Deployment Status:** Phase 2 Complete & End-to-End Verified (2026-11-29) — All zones, edge ports, DHCP, and hypervisor management/update paths confirmed.
 
 This document defines the Zone-Based Firewall architecture, default zone policies, baseline OpenWrt hardening, and granular inter-VLAN Access Control Lists (ACLs) enforced on the edge router (`gate` — GL.iNet Brume 2).
 
@@ -9,6 +9,7 @@ This document defines the Zone-Based Firewall architecture, default zone policie
 * **Default Deny (Zero Trust Inter-VLAN):** All inter-zone forwarding is explicitly rejected/dropped unless permitted by a documented rule below.
 * **Defense-in-Depth (Upstream Isolation):** Although the upstream Ubiquiti VLAN 199 already isolates the lab from the home LAN, `gate` enforces an explicit outbound `DROP` rule (`FW-01`) toward private RFC 1918 space on the WAN interface to prevent lateral movement in case of upstream misconfiguration.
 * **Management Plane Protection:** Administrative access to `gate` (SSH/LuCI) and hypervisors (`VLAN 99`) is strictly restricted to the `MGMT` zone (`lan`). No management services are exposed on `WAN` (`192.168.199.26`).
+* **Weak Host Model Mitigation (Scoped Input Rules):** Because Linux/OpenWrt evaluates packets addressed to *any* local router IP in the `INPUT` chain regardless of ingress interface, gateway ICMP rules (`IN-02a/b/c`) are explicitly bound to each zone's own gateway IP rather than `Any` (see [RCA-003](../troubleshooting/003-weak-host-icmp-and-headless-proxmox-migration.md)).
 * **Default Rule Hardening:** Unused factory OpenWrt rules allowing unsolicited WAN traffic (`Allow-ISAKMP`, `Allow-IPSec-ESP`, `Allow-IGMP`, `Allow-DHCPv6`, `Allow-MLD`, `Allow-ICMPv6-Input`, `Allow-ICMPv6-Forward`, and `Support-UDP-Traceroute`) are disabled. Only `Allow-DHCP-Renew` remains active to maintain the WAN DHCP reservation.
 * **Bridge VLAN Compatibility:** GL.iNet *Network Acceleration* (MediaTek hardware flow offloading) and LuCI software/hardware flow offloading are disabled to prevent dropped TCP streams over filtered `br-lan.*` VLAN interfaces (see [RCA-001](../troubleshooting/001-brume2-vlan-offloading-and-dns.md)).
 * **Unrouted Blackhole:** `VLAN 666 (BLACKHOLE)` is Layer 2 only and has no Layer 3 interface or firewall zone on `gate`.
@@ -31,13 +32,15 @@ This document defines the Zone-Based Firewall architecture, default zone policie
 
 ## 2. Router Input Rules (Traffic Destined to `gate`)
 
-Because `Input` is set to `REJECT` for workload zones (`infra`, `soc`, `ad_lab`), only essential local router services are opened:
+Because `Input` is set to `REJECT` for workload zones (`infra`, `soc`, `ad_lab`), only essential local router services are opened, with destination IPs strictly scoped to prevent cross-interface probing:
 
-| Rule ID | Source Zone | Destination | Protocol / Port | Action | Justification |
+| Rule ID | Source Zone | Destination (`this device`) | Protocol / Port | Action | Justification |
 | :--- | :--- | :--- | :--- | :--- | :--- |
 | **SYS-01** | `wan` | `gate` (`this device`) | `UDP 68` | **ALLOW** | Factory `Allow-DHCP-Renew` — required to renew WAN IP (`192.168.199.26`) |
 | **IN-01** | `ad_lab` | `gate` (`10.10.30.1`) | `UDP 67–68` | **ALLOW** | DHCP lease assignment for `AD-LAB` pool (`.100–.200`) |
-| **IN-02** | `infra, soc, ad_lab` | `gate` | `ICMP (Echo Request)` | **ALLOW** | Basic gateway reachability diagnostics (`ping`) |
+| **IN-02a** | `infra` | `10.10.10.1` | `ICMP (Echo Request)` | **ALLOW** | Gateway reachability diagnostics for `VLAN 10` only |
+| **IN-02b** | `soc` | `10.10.20.1` | `ICMP (Echo Request)` | **ALLOW** | Gateway reachability diagnostics for `VLAN 20` only |
+| **IN-02c** | `ad_lab` | `10.10.30.1` | `ICMP (Echo Request)` | **ALLOW** | Gateway reachability diagnostics for `VLAN 30` only |
 | **IN-03** | `infra, soc, ad_lab` | `gate` | `TCP 22, 80, 443` | **DROP (Log)** | Explicit block against unauthorized router administration |
 
 ---
@@ -86,11 +89,10 @@ Rules are evaluated top-to-bottom. Any traffic not explicitly matched falls thro
 
 ---
 
-## 4. Verification Status
+## 4. Verification Status (Phase 2 Complete)
 
-* [x] **MGMT (`VLAN 99`) Outbound Internet & DNS (`FW-13`):** Verified from `10.10.99.50` (`admin-mac`) — DNS resolution via `10.10.99.1` and HTTPS browsing succeed after disabling Network Acceleration.
-* [x] **Upstream Home LAN Isolation (`FW-01`):** Verified — home LAN AdGuard and RFC 1918 targets are unreachable from `VLAN 99`.
-* [x] **`VLAN 10 (INFRA)` 802.1Q Trunk, Gateway ICMP (`IN-02`) & Outbound Internet (`FW-10`):** Verified on 2026-11-27 via macOS virtual VLAN interface (`10.10.10.50`) on `core-switch` Port 2 — `ping 10.10.10.1` (`0.0%` loss, ~1.8 ms avg) and `curl -I https://cloudflare.com` (`HTTP/2 301`) succeeded.
-* [x] **Inter-VLAN Isolation (`VLAN 10` → `VLAN 99` / `FW-03`):** Verified on 2026-11-27 — `ping 10.10.99.2` from `10.10.10.50` returned `100.0% packet loss`.
-* [x] **Router Input Protection (`IN-03`):** Verified on 2026-11-27 — `nc -vz -G 3 10.10.10.1 80` from `10.10.10.50` returned `Operation timed out` (confirming silent `DROP`).
-* [ ] **Edge Switch End-to-End Verification (`VLAN 10`, `VLAN 20`, `VLAN 30` + DHCP `IN-01`):** Pending test on `access-switch-1` and `access-switch-2` edge ports.
+* [x] **MGMT (`VLAN 99`) Outbound Updates & NTP (`FW-13`):** Verified from `admin-mac` (`10.10.99.50`) and both Proxmox VE hosts (`10.10.99.10`, `10.10.99.11`) — `apt update`, `curl https://deb.debian.org`, and `timedatectl` NTP sync succeed.
+* [x] **Upstream Home LAN Isolation (`FW-01`):** Verified — home LAN AdGuard and RFC 1918 targets are unreachable from lab zones.
+* [x] **`VLAN 10 (INFRA)` Access & Trunk Paths (`IN-02a`, `FW-03`, `FW-10`):** Verified on both `core-switch` P2 (tagged) and `access-switch-1` P4 (untagged) — gateway reachable, `MGMT` blocked, HTTPS outbound succeeds.
+* [x] **`VLAN 20 (SOC)` Trunk & `VLAN 666` Blackhole (`IN-02b`, `FW-03`, `FW-11`):** Verified on `access-switch-2` P3 — untagged frames dropped in `VLAN 666`; tagged `VLAN 20` reaches `10.10.20.1` and `1.1.1.1:443`, blocked from `MGMT`.
+* [x] **`VLAN 30 (AD-LAB)` DHCP & Scoped Gateway ICMP (`IN-01`, `IN-02c`, `IN-03`, `FW-03`, `FW-12`):** Verified on `access-switch-2` P4 — DHCP lease received (`.100–.200`), `10.10.30.1` reachable, `10.10.99.1` and `10.10.99.x` management panels blocked after splitting `IN-02` into `IN-02a/b/c`.

@@ -1,26 +1,28 @@
 # IP Address Management (IPAM) & VLAN Architecture
 
-This document serves as the single source of truth for Layer 2 VLAN segmentation, Layer 3 IPv4 subnetting, static IP reservations, and internal DNS naming across the homelab network.
+This document serves as the single source of truth for Layer 2 VLAN segmentation, Layer 3 IPv4 subnetting, WireGuard overlay addressing, static IP reservations, and internal DNS naming across the homelab network.
 
 ## Address Space Overview
 
 * **Upstream Transit (Home LAN Isolation):** `192.168.199.24/30` (Ubiquiti VLAN 199 — isolated from home LAN, internet access only, untrusted WAN side)
-* **Internal Lab Supernet:** `10.10.0.0/16` (summarized block for future routing/VPN)
+* **Internal Lab Supernet:** `10.10.0.0/16` (summarized block for routing and VPN `AllowedIPs`)
+* **Remote Management Overlay (WireGuard):** `10.99.0.0/24` (Hub-and-Spoke VPN via Oracle Cloud VPS; chosen to avoid collision with Oracle VCN `10.0.0.0/24`)
 * **Subnetting Convention:** `10.10.<VLAN_ID>.0/24` — the third octet directly mirrors the 802.1Q VLAN ID for immediate readability in firewall logs, Wazuh alerts, and Zabbix metrics.
 * **Temporary Upstream DNS:** Until internal AdGuard Home (`10.10.10.10`) is deployed in Phase 3, `gate` overrides peer-advertised WAN DNS with public resolvers (`1.1.1.1`, `9.9.9.9`) to maintain strict home LAN isolation.
 
 ---
 
-## VLAN Allocation Table
+## VLAN & Overlay Allocation Table
 
-| VLAN ID | Name / Zone | Subnet (CIDR) | Gateway | DHCP Pool | Status | Purpose & Scope |
+| VLAN / Overlay | Name / Zone | Subnet (CIDR) | Gateway | DHCP Pool | Status | Purpose & Scope |
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
-| **199** | `WAN-TRANSIT` | `192.168.199.24/30` | `192.168.199.25` *(Ubiquiti)* | Fixed Reservation (`.26`) | **Active (Verified)** | Isolated upstream uplink separating lab from home network |
-| **10** | `INFRA` | `10.10.10.0/24` | `10.10.10.1` (`gate`) | Disabled *(Static)* | **Active (Verified)** | Core infrastructure VMs/LXCs on T630 (Docker: DNS, NPM) & Raspberry Pi 5 |
-| **20** | `SOC` | `10.10.20.0/24` | `10.10.20.1` (`gate`) | Disabled *(Static)* | **Active (Verified)** | Security monitoring & SIEM stack on MiniPC (Wazuh, Zabbix) |
-| **30** | `AD-LAB` | `10.10.30.0/24` | `10.10.30.1` (`gate`) | `10.10.30.100–200` | **Active (Verified)** | Active Directory domain controllers, Windows clients, and CML lab |
-| **99** | `MGMT` | `10.10.99.0/24` | `10.10.99.1` (`gate`) | Disabled *(Static)* | **Active (Verified)** | Out-of-band management (router, switches, Proxmox UI/SSH, rescue port) |
-| **666** | `BLACKHOLE` | *Unrouted (L2 only)* | None | Disabled | **Active (Verified)** | Security parking VLAN for unused ports and untagged frames on server trunks |
+| **VLAN 199** | `WAN-TRANSIT` | `192.168.199.24/30` | `192.168.199.25` *(Ubiquiti)* | Fixed Reservation (`.26`) | **Active (Verified)** | Isolated upstream uplink separating lab from home network |
+| **VLAN 10** | `INFRA` | `10.10.10.0/24` | `10.10.10.1` (`gate`) | Disabled *(Static)* | **Active (Verified)** | Core infrastructure VMs/LXCs on T630 (Docker: DNS, NPM) & Raspberry Pi 5 |
+| **VLAN 20** | `SOC` | `10.10.20.0/24` | `10.10.20.1` (`gate`) | Disabled *(Static)* | **Active (Verified)** | Security monitoring & SIEM stack on MiniPC (Wazuh, Zabbix) |
+| **VLAN 30** | `AD-LAB` | `10.10.30.0/24` | `10.10.30.1` (`gate`) | `10.10.30.100–200` | **Active (Verified)** | Active Directory domain controllers, Windows clients, and CML lab |
+| **VLAN 99** | `MGMT` | `10.10.99.0/24` | `10.10.99.1` (`gate`) | Disabled *(Static)* | **Active (Verified)** | Out-of-band management (router, switches, Proxmox UI/SSH, rescue port) |
+| **VLAN 666** | `BLACKHOLE` | *Unrouted (L2 only)* | None | Disabled | **Active (Verified)** | Security parking VLAN for unused ports and untagged frames on server trunks |
+| **L3 Overlay** | `vpn_admin` (`wg0`) | `10.99.0.0/24` | `10.99.0.1` *(Hub)* / `.2` *(`gate`)* | Disabled *(Static)* | **Active (Hub <-> `gate`)** | Encrypted WireGuard Hub-and-Spoke remote administration via Oracle VPS |
 
 ---
 
@@ -59,6 +61,16 @@ Every `/24` lab subnet follows a consistent host addressing scheme:
 | `10.10.99.10` | `pve-t630.mgmt.example.com` | HP T630 | Proxmox VE host (`NIC 1` / `vmbr0`; `NIC 2` / `vmbr1` VLAN-aware trunk, no IP) | **Active** |
 | `10.10.99.11` | `pve-minipc.mgmt.example.com` | MiniPC | Proxmox VE host (`NIC 1` / `vmbr0`; `NIC 2` / `vmbr1` VLAN-aware trunk, no IP) | **Active** |
 | `10.10.99.50` | `admin-mac.mgmt.example.com` | Admin Workstation | Static IP for Rescue Port / Management | **Active** |
+
+### WireGuard Remote Access Overlay (`10.99.0.0/24`)
+
+| IP Address | Identifier | Device | Interface / Role | Status |
+| :--- | :--- | :--- | :--- | :--- |
+| `10.99.0.1` | `oracle-wg-hub` | Oracle Cloud Ubuntu VPS | WireGuard Hub (`wg0`, VCN underlay `10.0.0.5/24`) | **Active** |
+| `10.99.0.2` | `gate-wg` | GL.iNet Brume 2 | Homelab Spoke (`wg0`, routes `10.10.0.0/16`) | **Active** |
+| `10.99.0.10` | `admin-mac-wg` | Mac Workstation | Remote admin client (Split-Tunnel) | Reserved |
+| `10.99.0.11` | `admin-phone-wg` | Smartphone | Remote admin client (Split-Tunnel) | Reserved |
+| `10.99.0.12` | `admin-ipad-wg` | iPad | Remote admin client (Split-Tunnel) | Reserved |
 
 ### Services & Security Operations (`VLAN 10` & `VLAN 20`)
 

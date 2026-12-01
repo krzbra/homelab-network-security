@@ -1,6 +1,6 @@
 # Firewall Zones & ACL Matrix (`gate` — OpenWrt)
 
-* **Deployment Status:** Phase 2 Complete + Phase 2.5 (`vpn_admin` Hub <-> `gate`) Verified (2026-11-30).
+* **Deployment Status:** Phase 2 & Phase 2.5 (`vpn_admin` End-to-End) Complete & Verified (2026-12-01).
 
 This document defines the Zone-Based Firewall architecture, default zone policies, baseline OpenWrt hardening, and granular inter-VLAN Access Control Lists (ACLs) enforced on the edge router (`gate` — GL.iNet Brume 2).
 
@@ -98,4 +98,4 @@ Rules are evaluated top-to-bottom. Any traffic not explicitly matched falls thro
 * [x] **Upstream Home LAN Isolation (`FW-01`):** Verified — home LAN AdGuard and RFC 1918 targets are unreachable from lab zones.
 * [x] **`VLAN 10`, `VLAN 20`, `VLAN 30`, `VLAN 666` Edge Ports:** All tagging, DHCP, Blackhole drops, and scoped gateway ICMP (`IN-02a/b/c`) verified.
 * [x] **`vpn_admin` (`wg0`) Hub <-> Lab Routing (Phase 2.5, Stage 3):** Verified from Oracle VPS (`10.99.0.1`) — active handshake over dual-NAT and `0%` packet loss to `10.99.0.2`, `10.10.99.1`, `10.10.99.2`, and `10.10.99.10` without NAT.
-* [ ] **`vpn_admin` End-to-End Client Tests (Stage 4):** Verify Split-Tunnel Web UI/SSH access from `admin-mac`, `admin-phone`, and `admin-ipad`.
+* [x] **`vpn_admin` End-to-End Client Tests & Split-Routing (Phase 2.5, Stage 4):** Verified Web UI/SSH access from `admin-mac` (Wi-Fi), `admin-phone` (LTE/5G), and `admin-ipad` with client Split-Tunneling active and lab internet egress confirmed via local `wan` (`192.168.199.25`).

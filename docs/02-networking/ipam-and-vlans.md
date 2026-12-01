@@ -22,7 +22,7 @@ This document serves as the single source of truth for Layer 2 VLAN segmentation
 | **VLAN 30** | `AD-LAB` | `10.10.30.0/24` | `10.10.30.1` (`gate`) | `10.10.30.100–200` | **Active (Verified)** | Active Directory domain controllers, Windows clients, and CML lab |
 | **VLAN 99** | `MGMT` | `10.10.99.0/24` | `10.10.99.1` (`gate`) | Disabled *(Static)* | **Active (Verified)** | Out-of-band management (router, switches, Proxmox UI/SSH, rescue port) |
 | **VLAN 666** | `BLACKHOLE` | *Unrouted (L2 only)* | None | Disabled | **Active (Verified)** | Security parking VLAN for unused ports and untagged frames on server trunks |
-| **L3 Overlay** | `vpn_admin` (`wg0`) | `10.99.0.0/24` | `10.99.0.1` *(Hub)* / `.2` *(`gate`)* | Disabled *(Static)* | **Active (Hub <-> `gate`)** | Encrypted WireGuard Hub-and-Spoke remote administration via Oracle VPS |
+| **L3 Overlay** | `vpn_admin` (`wg0`) | `10.99.0.0/24` | `10.99.0.1` *(Hub)* / `.2` *(`gate`)* | Disabled *(Static)* | **Active (Verified)** | Encrypted WireGuard Hub-and-Spoke remote administration via Oracle VPS |
 
 ---
 
@@ -68,9 +68,9 @@ Every `/24` lab subnet follows a consistent host addressing scheme:
 | :--- | :--- | :--- | :--- | :--- |
 | `10.99.0.1` | `oracle-wg-hub` | Oracle Cloud Ubuntu VPS | WireGuard Hub (`wg0`, VCN underlay `10.0.0.5/24`) | **Active** |
 | `10.99.0.2` | `gate-wg` | GL.iNet Brume 2 | Homelab Spoke (`wg0`, routes `10.10.0.0/16`) | **Active** |
-| `10.99.0.10` | `admin-mac-wg` | Mac Workstation | Remote admin client (Split-Tunnel) | Reserved |
-| `10.99.0.11` | `admin-phone-wg` | Smartphone | Remote admin client (Split-Tunnel) | Reserved |
-| `10.99.0.12` | `admin-ipad-wg` | iPad | Remote admin client (Split-Tunnel) | Reserved |
+| `10.99.0.10` | `admin-mac-wg` | Mac Workstation | Remote admin client (Split-Tunnel) | **Active** |
+| `10.99.0.11` | `admin-phone-wg` | Smartphone | Remote admin client (Split-Tunnel) | **Active** |
+| `10.99.0.12` | `admin-ipad-wg` | iPad | Remote admin client (Split-Tunnel) | **Active** |
 
 ### Services & Security Operations (`VLAN 10` & `VLAN 20`)
 

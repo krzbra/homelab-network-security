@@ -1,6 +1,6 @@
 # Remote Access Architecture: WireGuard Hub-and-Spoke (Oracle Cloud VPS)
 
-* **Deployment Status:** In Progress (2026-11-30) — Stages 1–3 Complete & Verified (Oracle VPS Hub <-> `gate` Spoke active with L3 routing into `VLAN 99`); Stage 4 (client endpoints: Mac, Phone, iPad) pending.
+* **Deployment Status:** Complete & Verified (2026-12-01) — All stages (1–4) deployed and tested end-to-end across Wi-Fi and cellular (LTE/5G) links.
 
 ## Architectural Rationale
 
@@ -8,7 +8,9 @@ To manage the homelab from everyday devices without relying on the physical Resc
 
 * **Zero Inbound Exposure at Home:** `gate` initiates an outbound encrypted tunnel to the VPS (`UDP 51820`) and maintains NAT state across dual-NAT (`VLAN 199` + upstream Ubiquiti) via `PersistentKeepalive = 25`.
 * **Pure Layer 3 Routing (No NAT on VPN):** Masquerading is intentionally disabled on the `vpn_admin` zone. Because switches and hypervisors use `gate` (`10.10.99.1`) as their default gateway, return traffic routes natively back to `10.99.0.0/24`, preserving real client VPN IPs in firewall and future Wazuh logs.
-* **Split-Tunneling for Clients:** Client devices route only `10.99.0.0/24` and `10.10.0.0/16` through the VPS; regular internet traffic stays on the client's local connection.
+* **Bidirectional Split-Routing:**
+  * **Remote Clients:** Route only `10.99.0.0/24` and `10.10.0.0/16` through the VPS; regular internet traffic stays on the client's local Wi-Fi or cellular connection.
+  * **Homelab Workloads:** `gate` routes only `10.99.0.0/24` into `wg0`; all outbound lab internet traffic (e.g., `apt upgrade`, package updates, NTP) exits directly through the local home ISP via `wan` (`VLAN 199`), avoiding VPS bandwidth overhead.
 * **Overlay Separation:** Overlay subnet `10.99.0.0/24` was chosen specifically to avoid collision with the Oracle Cloud VCN subnet (`10.0.0.0/24`, host `10.0.0.5`), the homelab supernet (`10.10.0.0/16`), and home LAN subnets (`192.168.x.x`).
 
 ---
@@ -19,9 +21,9 @@ To manage the homelab from everyday devices without relying on the physical Resc
 | :--- | :--- | :--- | :--- | :--- |
 | `10.99.0.1/24` | `oracle-wg-hub` (Oracle Free Tier Ubuntu VPS) | *Hub (ListenPort `51820/UDP`)* | Public IP (`:51820`) | **Active** |
 | `10.99.0.2/24` | `gate` (GL.iNet Brume 2 — Homelab Spoke) | `10.99.0.2/32, 10.10.0.0/16` | `<VPS_PUBLIC_IP>:51820` | **Active** |
-| `10.99.0.10/32` | `admin-mac` (Mac Workstation) | `10.99.0.10/32` | `<VPS_PUBLIC_IP>:51820` | Planned (Stage 4) |
-| `10.99.0.11/32` | `admin-phone` (Mobile Admin) | `10.99.0.11/32` | `<VPS_PUBLIC_IP>:51820` | Planned (Stage 4) |
-| `10.99.0.12/32` | `admin-ipad` (Tablet Admin) | `10.99.0.12/32` | `<VPS_PUBLIC_IP>:51820` | Planned (Stage 4) |
+| `10.99.0.10/32` | `admin-mac` (Mac Workstation) | `10.99.0.10/32` | `<VPS_PUBLIC_IP>:51820` | **Active** |
+| `10.99.0.11/32` | `admin-phone` (Mobile Admin) | `10.99.0.11/32` | `<VPS_PUBLIC_IP>:51820` | **Active** |
+| `10.99.0.12/32` | `admin-ipad` (Tablet Admin) | `10.99.0.12/32` | `<VPS_PUBLIC_IP>:51820` | **Active** |
 
 ---
 
@@ -54,6 +56,21 @@ PrivateKey = <VPS_PRIVATE_KEY>
 [Peer]
 PublicKey = <GATE_PUBLIC_KEY>
 AllowedIPs = 10.99.0.2/32, 10.10.0.0/16
+
+# admin-mac
+[Peer]
+PublicKey = <MAC_PUBLIC_KEY>
+AllowedIPs = 10.99.0.10/32
+
+# admin-phone
+[Peer]
+PublicKey = <PHONE_PUBLIC_KEY>
+AllowedIPs = 10.99.0.11/32
+
+# admin-ipad
+[Peer]
+PublicKey = <IPAD_PUBLIC_KEY>
+AllowedIPs = 10.99.0.12/32
 ```
 
 Service enabled persistently via `systemctl enable --now wg-quick@wg0`.
@@ -74,9 +91,34 @@ Service enabled persistently via `systemctl enable --now wg-quick@wg0`.
 
 ---
 
-## 4. Verification Status
+## 4. Client Endpoint Profiles & Key Hygiene
+
+### Standard Split-Tunnel Client Template (Sanitized)
+
+```ini
+[Interface]
+PrivateKey = <CLIENT_PRIVATE_KEY>
+Address = 10.99.0.<10|11|12>/32
+
+[Peer]
+PublicKey = <VPS_PUBLIC_KEY>
+Endpoint = <VPS_PUBLIC_IP>:51820
+AllowedIPs = 10.99.0.0/24, 10.10.0.0/16
+```
+
+* **Provisioning:** `admin-mac` imported into the native macOS WireGuard app; `admin-phone` and `admin-ipad` provisioned via terminal QR codes (`qrencode -t ansiutf8`).
+* **DNS & Keepalive:** `DNS` is intentionally omitted until Phase 3 deploys internal AdGuard Home (`10.10.10.10`) so local home DNS resolution remains unaffected. `PersistentKeepalive` is omitted on client endpoints (clients always initiate connections; preserves mobile battery).
+* **Key Hygiene:** After confirming all three clients connected, temporary client configuration files containing private keys were permanently destroyed on the VPS via `shred -u /etc/wireguard/clients/*.conf && rmdir /etc/wireguard/clients`. Client private keys now exist solely on their respective endpoints.
+
+---
+
+## 5. Verification Status
 
 * [x] **Stage 1 (VPS Prep):** Clean `iptables`, SSH password auth disabled, `net.ipv4.ip_forward = 1`, Stateful `UDP 51820` Ingress open in Oracle Security List.
 * [x] **Stage 2 (Hub `wg0`):** `wg-quick@wg0` active and listening on `0.0.0.0:51820`.
-* [x] **Stage 3 (`gate` Spoke & L3 Routing):** Active handshake confirmed across dual-NAT; ICMP pings from VPS (`10.99.0.1`) succeed (`0%` loss) to `10.99.0.2` (`gate wg0`), `10.10.99.1` (`gate MGMT`), `10.10.99.2` (`core-switch`), and `10.10.99.10` (`pve-t630`).
-* [ ] **Stage 4 (Client Endpoints):** Generate keys and Split-Tunnel profiles for `admin-mac`, `admin-phone`, and `admin-ipad`; verify Web UI/SSH access and local internet bypass.
+* [x] **Stage 3 (`gate` Spoke & L3 Routing):** Active handshake confirmed across dual-NAT; ICMP pings from VPS (`10.99.0.1`) succeed (`0%` loss) to `10.99.0.2`, `10.10.99.1`, `10.10.99.2`, and `10.10.99.10`.
+* [x] **Stage 4 (Client Endpoints & Split-Routing):**
+  * [x] `admin-mac` (home Wi-Fi, Rescue Port 5 disconnected), `admin-phone` (cellular LTE/5G), and `admin-ipad` reach Proxmox Web UI (`10.10.99.10:8006`), switches (`10.10.99.2`), and SSH over WireGuard.
+  * [x] Client Split-Tunneling verified: external IP checks (`ifconfig.me`) return local ISP / cellular IP instead of Oracle VPS IP.
+  * [x] Lab outbound routing verified: `curl https://api.ipify.org` from `pve-t630` (`10.10.99.10`), `ip route get 1.1.1.1`, and `traceroute` from `gate` confirm lab internet egress routes directly through `192.168.199.25` (home ISP), bypassing the VPS.
+  * [x] Temporary client private keys shredded and removed from VPS.

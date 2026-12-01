@@ -61,7 +61,7 @@ flowchart TB
 * [x] **Phase 0:** Repository initialization, documentation framework, and OPSEC rules
 * [x] **Phase 1:** IPAM design, VLAN schema, switch port mapping, and ACL matrix
 * [x] **Phase 2:** Physical network deployment & verification — `gate`, all 3 TP-Link switches (`core-switch`, `access-switch-1/2`), edge-port VLAN tests, and dual-NIC Proxmox VE onboarding (`pve-t630`, `pve-minipc`) complete
-* [ ] **Phase 2.5 (In Progress):** Remote management VPN — WireGuard Hub-and-Spoke on Oracle Cloud Free Tier VPS (`10.99.0.0/24`, `vpn_admin` zone without NAT). Hub <-> `gate` L3 routing verified; client endpoints (Mac, Phone, iPad) pending
+* [x] **Phase 2.5:** Remote management VPN — WireGuard Hub-and-Spoke on Oracle Cloud Free Tier VPS (`10.99.0.0/24`, `vpn_admin` zone without NAT), Split-Tunnel client endpoints (`admin-mac`, `admin-phone`, `admin-ipad`), and local-ISP lab egress verified
 * [ ] **Phase 3:** Core infrastructure deployment on `pve-t630` (`VLAN 10`) — Docker host (`10.10.10.10`), Split-Horizon DNS (AdGuard Home), and Nginx Proxy Manager with Cloudflare DNS-01 wildcard SSL
 * [ ] **Phase 4:** Monitoring & SIEM stack deployment (Wazuh, Zabbix) with log ingestion
 * [ ] **Phase 5:** Active Directory lab build, GPO hardening, and attack/defense detection scenarios

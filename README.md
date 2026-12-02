@@ -13,11 +13,11 @@ A hands-on networking and cybersecurity laboratory built using **Design-First** 
 
 ## Key Objectives
 
-* **Network Engineering (L2/L3):** Implement IEEE 802.1Q VLAN segmentation, Router-on-a-Stick inter-VLAN routing, and structured trunk/access port topologies across multi-tier managed switches.
-* **Network Security:** Configure a Zone-Based Firewall (OpenWrt) enforcing a *Default Deny* policy, granular ACL matrices, and strict isolation from the upstream home network.
-* **Virtualization & Containers:** Deploy and manage dual Proxmox VE hosts with VLAN-aware networking and containerized core infrastructure (DNS filtering, reverse proxy).
-* **Identity & Systems:** Build, administer, and harden an Active Directory lab environment alongside Cisco Modeling Labs (CML) simulations.
-* **Security Operations (SOC):** Centralize telemetry, infrastructure monitoring, and threat detection using Wazuh (SIEM/XDR) and Zabbix.
+- **Network Engineering (L2/L3):** Implement IEEE 802.1Q VLAN segmentation, Router-on-a-Stick inter-VLAN routing, and structured trunk/access port topologies across multi-tier managed switches.
+- **Network Security:** Configure a Zone-Based Firewall (OpenWrt) enforcing a *Default Deny* policy, granular ACL matrices, and strict isolation from the upstream home network.
+- **Virtualization & Containers:** Deploy and manage dual Proxmox VE hosts with VLAN-aware networking, isolated LXC services, and containerized core infrastructure (DNS filtering, reverse proxy).
+- **Identity & Systems:** Build, administer, and harden an Active Directory lab environment alongside Cisco Modeling Labs (CML) simulations.
+- **Security Operations (SOC):** Centralize telemetry, infrastructure monitoring, and threat detection using Wazuh (SIEM/XDR) and Zabbix.
 
 ---
 
@@ -34,7 +34,7 @@ flowchart TB
     CORE -->|"Trunk"| SW1["TP-Link SG108E #1<br/>(Access Switch)"]
     CORE -->|"Trunk"| SW2["TP-Link SG108E #2<br/>(Access Switch)"]
 
-    SW1 --> T630["T630 (Proxmox VE)<br/>Docker: DNS & NPM"]
+    SW1 --> T630["T630 (Proxmox VE)<br/>LXC DNS & Docker NPM"]
     SW1 --> RPI["Raspberry Pi 5<br/>Auxiliary Node"]
     SW2 --> MiniPC["MiniPC (Proxmox VE)<br/>Wazuh SIEM & Zabbix"]
     SW2 --> PC["Workstation PC<br/>Active Directory VMs & CML"]
@@ -46,25 +46,26 @@ flowchart TB
 
 | Device | Role | Planned Stack / Services |
 | :--- | :--- | :--- |
-| **GL.iNet Brume 2** | Edge Router & Firewall | OpenWrt, 802.1Q VLAN routing, Zone-Based Firewall, ACLs |
+| **GL.iNet Brume 2** | Edge Router & Firewall | OpenWrt, 802.1Q VLAN routing, Zone-Based Firewall, ACLs, WireGuard Spoke |
 | **TP-Link SG105E** | Core Switch (L2) | Inter-switch 802.1Q trunking |
 | **2x TP-Link SG108E** | Access Switches (L2) | Port-level VLAN segmentation (Trunk / Access) |
-| **T630** | Virtualization Host #1 | Proxmox VE, Docker (AdGuard Home / Pi-hole, Nginx Proxy Manager) |
+| **T630** | Virtualization Host #1 | Proxmox VE, LXC (`Pi-hole v6 + Unbound`), Docker (`Nginx Proxy Manager`) |
 | **MiniPC** | Virtualization Host #2 (SOC) | Proxmox VE, Wazuh (SIEM/XDR), Zabbix |
-| **Raspberry Pi 5** | Auxiliary Infrastructure Node | TBD (Secondary DNS / Proxmox QDevice / Bastion Host) |
+| **Raspberry Pi 5** | Auxiliary Infrastructure Node | Secondary DNS / Portainer / Proxmox QDevice |
 | **Workstation PC** | Compute & Simulation Node | Active Directory Lab VMs, Cisco Modeling Labs (CML) |
 
 ---
 
 ## Implementation Roadmap
 
-* [x] **Phase 0:** Repository initialization, documentation framework, and OPSEC rules
-* [x] **Phase 1:** IPAM design, VLAN schema, switch port mapping, and ACL matrix
-* [x] **Phase 2:** Physical network deployment & verification — `gate`, all 3 TP-Link switches (`core-switch`, `access-switch-1/2`), edge-port VLAN tests, and dual-NIC Proxmox VE onboarding (`pve-t630`, `pve-minipc`) complete
-* [x] **Phase 2.5:** Remote management VPN — WireGuard Hub-and-Spoke on Oracle Cloud Free Tier VPS (`10.99.0.0/24`, `vpn_admin` zone without NAT), Split-Tunnel client endpoints (`admin-mac`, `admin-phone`, `admin-ipad`), and local-ISP lab egress verified
-* [ ] **Phase 3:** Core infrastructure deployment on `pve-t630` (`VLAN 10`) — Docker host (`10.10.10.10`), Split-Horizon DNS (AdGuard Home), and Nginx Proxy Manager with Cloudflare DNS-01 wildcard SSL
-* [ ] **Phase 4:** Monitoring & SIEM stack deployment (Wazuh, Zabbix) with log ingestion
-* [ ] **Phase 5:** Active Directory lab build, GPO hardening, and attack/defense detection scenarios
+- [x] **Phase 0:** Repository initialization, documentation framework, and OPSEC rules
+- [x] **Phase 1:** IPAM design, VLAN schema, switch port mapping, and ACL matrix
+- [x] **Phase 2:** Physical network deployment & verification — `gate`, all 3 TP-Link switches (`core-switch`, `access-switch-1/2`), edge-port VLAN tests, and dual-NIC Proxmox VE onboarding (`pve-t630`, `pve-minipc`) complete
+- [x] **Phase 2.5:** Remote management VPN — WireGuard Hub-and-Spoke on Oracle Cloud Free Tier VPS (`10.99.0.0/24`, `vpn_admin` zone without NAT), Split-Tunnel client endpoints (`admin-mac`, `admin-phone`, `admin-ipad`), and local-ISP lab egress verified
+- [x] **Phase 3 (Part 1) & SSH Hardening:** Dedicated unprivileged LXC `dns-pihole` (`10.10.10.11`) running **Pi-hole v6 + Unbound** (Split-Horizon DNS for `example.com`), standardized host FQDNs across all nodes, and per-host `Ed25519` SSH key hardening (password auth disabled)
+- [ ] **Phase 3 (Part 2):** Docker infrastructure VM (`docker-infra`, `10.10.10.10`) on `pve-t630` (`VLAN 10`) with **Nginx Proxy Manager** and Cloudflare DNS-01 wildcard TLS (`*.lab.example.com`)
+- [ ] **Phase 4:** Monitoring & SIEM stack deployment (Wazuh, Zabbix) with log ingestion
+- [ ] **Phase 5:** Active Directory lab build, GPO hardening, and attack/defense detection scenarios
 
 ---
 
@@ -75,9 +76,9 @@ flowchart TB
 | [`diagrams/`](diagrams/) | Physical and logical network diagrams (`.drawio.svg`, `.png`) |
 | [`docs/01-architecture/`](docs/01-architecture/) | High-Level Design (HLD), design assumptions, and hardware specifications |
 | [`docs/02-networking/`](docs/02-networking/) | IPAM table, VLAN plan, switch port allocation, and firewall ACL matrix |
-| [`docs/03-virtualization-docker/`](docs/03-virtualization-docker/) | Proxmox VE networking/storage setup and Docker service architecture |
+| [`docs/03-virtualization-docker/`](docs/03-virtualization-docker/) | Proxmox VE LXC/VM setup, Split-Horizon DNS (`Pi-hole + Unbound`), and Docker architecture |
 | [`docs/04-active-directory/`](docs/04-active-directory/) | AD domain hierarchy, OU structure, GPOs, and hardening checklists |
-| [`docs/05-cybersecurity/`](docs/05-cybersecurity/) | SIEM/monitoring configuration and security lab reports |
+| [`docs/05-cybersecurity/`](docs/05-cybersecurity/) | Host/SSH hardening baselines, SIEM/monitoring configuration, and security reports |
 | [`docs/adr/`](docs/adr/) | Architecture Decision Records documenting key engineering trade-offs |
 | [`docs/troubleshooting/`](docs/troubleshooting/) | Root Cause Analysis (RCA) logs for resolved infrastructure issues |
 | [`configs/`](configs/) | Sanitized configuration templates (`docker-compose.yml`, `.env.example`, network configs) |

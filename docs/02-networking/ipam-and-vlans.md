@@ -8,7 +8,7 @@ This document serves as the single source of truth for Layer 2 VLAN segmentation
 * **Internal Lab Supernet:** `10.10.0.0/16` (summarized block for routing and VPN `AllowedIPs`)
 * **Remote Management Overlay (WireGuard):** `10.99.0.0/24` (Hub-and-Spoke VPN via Oracle Cloud VPS; chosen to avoid collision with Oracle VCN `10.0.0.0/24`)
 * **Subnetting Convention:** `10.10.<VLAN_ID>.0/24` — the third octet directly mirrors the 802.1Q VLAN ID for immediate readability in firewall logs, Wazuh alerts, and Zabbix metrics.
-* **Temporary Upstream DNS:** Until internal AdGuard Home (`10.10.10.10`) is deployed in Phase 3, `gate` overrides peer-advertised WAN DNS with public resolvers (`1.1.1.1`, `9.9.9.9`) to maintain strict home LAN isolation.
+* **Internal DNS Architecture:** Split-Horizon DNS served by **Pi-hole v6 + Unbound** (`10.10.10.11`) for `example.com` zones, WireGuard clients, and `VLAN 30` DHCP. Hypervisors (`pve-t630`, `pve-minipc`) retain `1.1.1.1` until secondary DNS (`10.10.10.20`) is online.
 
 ---
 
@@ -17,9 +17,9 @@ This document serves as the single source of truth for Layer 2 VLAN segmentation
 | VLAN / Overlay | Name / Zone | Subnet (CIDR) | Gateway | DHCP Pool | Status | Purpose & Scope |
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
 | **VLAN 199** | `WAN-TRANSIT` | `192.168.199.24/30` | `192.168.199.25` *(Ubiquiti)* | Fixed Reservation (`.26`) | **Active (Verified)** | Isolated upstream uplink separating lab from home network |
-| **VLAN 10** | `INFRA` | `10.10.10.0/24` | `10.10.10.1` (`gate`) | Disabled *(Static)* | **Active (Verified)** | Core infrastructure VMs/LXCs on T630 (Docker: DNS, NPM) & Raspberry Pi 5 |
-| **VLAN 20** | `SOC` | `10.10.20.0/24` | `10.10.20.1` (`gate`) | Disabled *(Static)* | **Active (Verified)** | Security monitoring & SIEM stack on MiniPC (Wazuh, Zabbix) |
-| **VLAN 30** | `AD-LAB` | `10.10.30.0/24` | `10.10.30.1` (`gate`) | `10.10.30.100–200` | **Active (Verified)** | Active Directory domain controllers, Windows clients, and CML lab |
+| **VLAN 10** | `INFRA` | `10.10.10.0/24` | `10.10.10.1` (`gate`) | Disabled *(Static)* | **Active (Verified)** | Core infrastructure: DNS LXC (`10.10.10.11`), Docker VM (`10.10.10.10`), Raspberry Pi 5 |
+| **VLAN 20** | `SOC` | `10.10.20.0/24` | `10.10.20.1` (`gate`) | Disabled *(Static)* | **Active (Verified)** | Security monitoring & SIEM stack on `pve-minipc` (Wazuh, Zabbix) |
+| **VLAN 30** | `AD-LAB` | `10.10.30.0/24` | `10.10.30.1` (`gate`) | `10.10.30.100–200` *(DNS: `.10.11`)* | **Active (Verified)** | Active Directory domain controllers, Windows clients, and CML lab |
 | **VLAN 99** | `MGMT` | `10.10.99.0/24` | `10.10.99.1` (`gate`) | Disabled *(Static)* | **Active (Verified)** | Out-of-band management (router, switches, Proxmox UI/SSH, rescue port) |
 | **VLAN 666** | `BLACKHOLE` | *Unrouted (L2 only)* | None | Disabled | **Active (Verified)** | Security parking VLAN for unused ports and untagged frames on server trunks |
 | **L3 Overlay** | `vpn_admin` (`wg0`) | `10.99.0.0/24` | `10.99.0.1` *(Hub)* / `.2` *(`gate`)* | Disabled *(Static)* | **Active (Verified)** | Encrypted WireGuard Hub-and-Spoke remote administration via Oracle VPS |
@@ -68,17 +68,18 @@ Every `/24` lab subnet follows a consistent host addressing scheme:
 | :--- | :--- | :--- | :--- | :--- |
 | `10.99.0.1` | `oracle-wg-hub` | Oracle Cloud Ubuntu VPS | WireGuard Hub (`wg0`, VCN underlay `10.0.0.5/24`) | **Active** |
 | `10.99.0.2` | `gate-wg` | GL.iNet Brume 2 | Homelab Spoke (`wg0`, routes `10.10.0.0/16`) | **Active** |
-| `10.99.0.10` | `admin-mac-wg` | Mac Workstation | Remote admin client (Split-Tunnel) | **Active** |
-| `10.99.0.11` | `admin-phone-wg` | Smartphone | Remote admin client (Split-Tunnel) | **Active** |
-| `10.99.0.12` | `admin-ipad-wg` | iPad | Remote admin client (Split-Tunnel) | **Active** |
+| `10.99.0.10` | `admin-mac-wg` | Mac Workstation | Remote admin client (Split-Tunnel, `DNS = 10.10.10.11`) | **Active** |
+| `10.99.0.11` | `admin-phone-wg` | Smartphone | Remote admin client (Split-Tunnel, `DNS = 10.10.10.11`) | **Active** |
+| `10.99.0.12` | `admin-ipad-wg` | iPad | Remote admin client (Split-Tunnel, `DNS = 10.10.10.11`) | **Active** |
 
 ### Services & Security Operations (`VLAN 10` & `VLAN 20`)
 
-| IP Address | Hostname / FQDN | Host / Platform | Planned Role | Status |
+| IP Address | Hostname / FQDN | Host / Platform | Role | Status |
 | :--- | :--- | :--- | :--- | :--- |
-| `10.10.10.10` | `docker-infra.lab.example.com` | T630 VM (`vmbr1`, Tag `10`) | Docker host (AdGuard Home / Pi-hole, NPM) | Reserved |
-| `10.10.10.11–19` | *Reserved Pool* | T630 VMs / LXC (`vmbr1`, Tag `10`) | Additional infrastructure VMs and LXC containers | Reserved |
-| `10.10.10.20` | `rpi5.lab.example.com` | Raspberry Pi 5 (Physical) | Auxiliary infrastructure node (TBD) | Reserved |
+| `10.10.10.10` | `docker-infra.lab.example.com` | T630 VM (`vmbr1`, Tag `10`) | Docker host (Nginx Proxy Manager + internal web apps) | Reserved |
+| `10.10.10.11` | `dns-pihole.lab.example.com` | T630 LXC `CT 101` (`vmbr1`, Tag `10`) | Primary Split-Horizon DNS (**Pi-hole v6 + Unbound**) | **Active** |
+| `10.10.10.12–19` | *Reserved Pool* | T630 VMs / LXC (`vmbr1`, Tag `10`) | Additional infrastructure VMs and LXC containers | Reserved |
+| `10.10.10.20` | `rpi5.lab.example.com` | Raspberry Pi 5 (Physical) | Secondary DNS & auxiliary infrastructure node | Reserved |
 | `10.10.20.10` | `wazuh.lab.example.com` | MiniPC VM (`vmbr1`, Tag `20`) | Wazuh SIEM / XDR server | Reserved |
 | `10.10.20.11` | `zabbix.lab.example.com` | MiniPC VM (`vmbr1`, Tag `20`) | Zabbix monitoring server | Reserved |
 
@@ -86,8 +87,8 @@ Every `/24` lab subnet follows a consistent host addressing scheme:
 
 ## Internal DNS Namespace (`example.com`)
 
-The lab leverages a privately registered domain (`example.com`, managed via Cloudflare) using a **Split-Horizon DNS** design to support valid internal HTTPS certificates (DNS-01 wildcard challenge) without exposing lab services to the internet:
+The lab leverages a privately registered domain (`example.com`, managed via Cloudflare) using a **Split-Horizon DNS** design (`local=/example.com/` on `dns-pihole`) to support valid internal HTTPS certificates (DNS-01 wildcard challenge) without exposing lab services to the internet:
 
-* **`mgmt.example.com`** — Internal management interfaces (local DNS only)
-* **`lab.example.com`** — Core lab web UIs served behind Nginx Proxy Manager (local DNS only)
+* **`mgmt.example.com`** — Internal management interfaces (explicit static A records only; no wildcard)
+* **`lab.example.com`** — Core lab web UIs served behind Nginx Proxy Manager (`*.lab.example.com` wildcard pointing to `10.10.10.10`, with explicit overrides for `.11` and `.20`)
 * **`ad.example.com`** — Dedicated Active Directory domain namespace (delegated to AD DC in Phase 5)

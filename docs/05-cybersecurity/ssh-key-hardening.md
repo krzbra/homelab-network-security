@@ -1,6 +1,6 @@
 # SSH Key Management & Daemon Hardening
 
-* **Deployment Status:** Complete & Verified (2026-12-02) — Password authentication disabled across all infrastructure nodes (`gate`, `pve-t630`, `pve-minipc`, `dns-pihole`).
+* **Deployment Status:** Complete & Verified (2026-12-04) — Password authentication disabled across all 5 active infrastructure nodes (`gate`, `pve-t630`, `pve-minipc`, `dns-pihole`, `docker-infra`).
 * **Related Docs:** [WireGuard Hub-and-Spoke VPN](../02-networking/wireguard-hub-and-spoke.md) | [Firewall Zones & ACL Matrix](../02-networking/firewall-zones-acl.md)
 
 ## Security Design
@@ -20,6 +20,7 @@
 | **`gate`** | `10.10.99.1` | Dropbear (OpenWrt) | `id_ed25519_gate` | `termius-gate` | `/etc/dropbear/authorized_keys` (via LuCI) |
 | **`pve-t630`** | `10.10.99.10` | OpenSSH (Debian) | `id_ed25519_pve-t630` | `termius-pve-t630` | `/root/.ssh/authorized_keys` |
 | **`pve-minipc`** | `10.10.99.11` | OpenSSH (Debian) | `id_ed25519_pve-minipc` | `termius-pve-minipc` | `/root/.ssh/authorized_keys` |
+| **`docker-infra`** | `10.10.10.10` | OpenSSH (Debian VM) | `id_ed25519_docker-infra` | `termius-docker-infra` | `/root/.ssh/authorized_keys` |
 | **`dns-pihole`** | `10.10.10.11` | OpenSSH (Debian LXC) | `id_ed25519_dns-pihole` | `termius-dns-pihole` | `/root/.ssh/authorized_keys` |
 
 ---
@@ -53,6 +54,11 @@ Host dns-pihole
     HostName 10.10.10.11
     User root
     IdentityFile ~/.ssh/id_ed25519_dns-pihole
+
+Host docker-infra
+    HostName 10.10.10.10
+    User root
+    IdentityFile ~/.ssh/id_ed25519_docker-infra
 
 Host *
     AddKeysToAgent yes

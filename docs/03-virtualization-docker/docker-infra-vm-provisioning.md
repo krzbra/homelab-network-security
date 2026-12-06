@@ -1,6 +1,6 @@
 # Docker Infrastructure VM Provisioning (`docker-infra`)
 
-* **Deployment Status:** Base OS Provisioned & Hardened (2026-12-04) — Docker Engine & Nginx Proxy Manager scheduled next.
+* **Deployment Status:** Complete & Verified (2026-12-06) — Docker Engine, Nginx Proxy Manager, and Cloudflare DNS-01 wildcard TLS (`*.lab.example.com`) active; insecure port `81` closed on host interface.
 * **Related Docs:** [IPAM & VLAN Architecture](../02-networking/ipam-and-vlans.md) | [SSH Key Management & Hardening](../05-cybersecurity/ssh-key-hardening.md) | [RCA-005: Offline Debian VM DNS & APT](../troubleshooting/005-offline-debian-vm-resolv-conf-and-apt-sources.md)
 
 ## Role & Architecture
@@ -52,9 +52,22 @@ Because the VM was installed offline without the `resolvconf` package, static DN
 
 ---
 
-## 3. Baseline Packages & Security Status
+## 3. Docker Engine & Nginx Proxy Manager Deployment
 
-* [x] Official Debian 12 (`bookworm`, `bookworm-updates`, `bookworm-security`) repositories configured in `/etc/apt/sources.list`.
-* [x] Core packages installed and enabled: `openssh-server`, `qemu-guest-agent`, `curl`, `ca-certificates`, `gnupg`.
-* [x] Per-host `Ed25519` SSH keys deployed for `admin-mac` (`id_ed25519_docker-infra`) and `Termius` (`termius-docker-infra`), with password authentication disabled via `/etc/ssh/sshd_config.d/01-hardening.conf`.
-* [ ] Install `docker-ce` + `docker-compose-plugin` and deploy Nginx Proxy Manager with Cloudflare DNS-01 wildcard SSL (`*.lab.example.com`).
+* **Container Runtime:** Official Docker Engine (`docker-ce`) + Docker Compose v2 (`docker-compose-plugin`).
+* **Stack Directory:** `/opt/stacks/npm/` (`compose.yaml`, bind mounts `./data:/data` and `./letsencrypt:/etc/letsencrypt`).
+* **TLS Automation (Cloudflare DNS-01):** Scoped API token (`npm-homelab-kblab`, restricted exclusively to `Zone:DNS:Edit` on `example.com`) issues and auto-renews wildcard certificate `*.lab.example.com` + `lab.example.com` via Let's Encrypt without exposing any lab ports to the internet.
+* **Admin Interface Hardening:** Initial bootstrap port `81:81` was removed from `compose.yaml` once `https://npm.lab.example.com` (proxied internally to `127.0.0.1:81`) was verified. Only ports `80/tcp` and `443/tcp` remain bound on `10.10.10.10`.
+
+| Proxy Domain | Target Upstream | TLS / Enforcement |
+| :--- | :--- | :--- |
+| `https://npm.lab.example.com` | `http://127.0.0.1:81` | `*.lab.example.com`, Force SSL, HTTP/2, Websockets |
+| `https://netbox.lab.example.com` | `http://10.10.10.12:8000` | `*.lab.example.com`, Force SSL, HTTP/2, Websockets |
+
+## 4. Verification & Security Checklist
+
+* [x] Official Debian 12 repositories configured and `openssh-server` + `qemu-guest-agent` enabled.
+* [x] Per-host `Ed25519` SSH keys deployed (`id_ed25519_docker-infra`, `termius-docker-infra`); password auth disabled.
+* [x] Docker Engine + Compose v2 running (`nginx-proxy-manager` container `Up`).
+* [x] Wildcard TLS `*.lab.example.com` issued via Cloudflare API and verified on `https://npm.lab.example.com`.
+* [x] Host port `81` closed (`ss -tlnp | grep :81` returns empty).

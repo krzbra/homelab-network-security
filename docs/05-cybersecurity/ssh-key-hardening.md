@@ -1,6 +1,6 @@
 # SSH Key Management & Daemon Hardening
 
-* **Deployment Status:** Complete & Verified (2026-12-04) — Password authentication disabled across all 5 active infrastructure nodes (`gate`, `pve-t630`, `pve-minipc`, `dns-pihole`, `docker-infra`).
+* **Deployment Status:** Complete & Verified (2026-12-06) — Password authentication disabled across all 6 active infrastructure nodes (`gate`, `pve-t630`, `pve-minipc`, `docker-infra`, `dns-pihole`, `netbox`).
 * **Related Docs:** [WireGuard Hub-and-Spoke VPN](../02-networking/wireguard-hub-and-spoke.md) | [Firewall Zones & ACL Matrix](../02-networking/firewall-zones-acl.md)
 
 ## Security Design
@@ -22,6 +22,7 @@
 | **`pve-minipc`** | `10.10.99.11` | OpenSSH (Debian) | `id_ed25519_pve-minipc` | `termius-pve-minipc` | `/root/.ssh/authorized_keys` |
 | **`docker-infra`** | `10.10.10.10` | OpenSSH (Debian VM) | `id_ed25519_docker-infra` | `termius-docker-infra` | `/root/.ssh/authorized_keys` |
 | **`dns-pihole`** | `10.10.10.11` | OpenSSH (Debian LXC) | `id_ed25519_dns-pihole` | `termius-dns-pihole` | `/root/.ssh/authorized_keys` |
+| **`netbox`** | `10.10.10.12` | OpenSSH (Debian VM) | `id_ed25519_netbox` | `termius-netbox` | `/root/.ssh/authorized_keys` |
 
 ---
 
@@ -60,6 +61,11 @@ Host docker-infra
     User root
     IdentityFile ~/.ssh/id_ed25519_docker-infra
 
+Host netbox
+    HostName 10.10.10.12
+    User root
+    IdentityFile ~/.ssh/id_ed25519_netbox
+    
 Host *
     AddKeysToAgent yes
     UseKeychain yes

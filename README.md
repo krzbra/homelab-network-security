@@ -64,7 +64,7 @@ flowchart TB
 - [x] **Phase 2.5:** Remote management VPN — WireGuard Hub-and-Spoke on Oracle Cloud Free Tier VPS (`10.99.0.0/24`, `vpn_admin` zone without NAT), Split-Tunnel client endpoints (`admin-mac`, `admin-phone`, `admin-ipad`), and local-ISP lab egress verified
 - [x] **Phase 3 (Part 1) & SSH Hardening:** Dedicated unprivileged LXC `dns-pihole` (`10.10.10.11`) running **Pi-hole v6 + Unbound** (Split-Horizon DNS for `example.com`), standardized host FQDNs across all nodes, and per-host `Ed25519` SSH key hardening (password auth disabled)
 - [x] **Phase 3 (Part 1) & SSH Hardening:** Dedicated unprivileged LXC `dns-pihole` (`10.10.10.11`) running **Pi-hole v6 + Unbound** (Split-Horizon DNS for `example.com`), standardized host FQDNs across all nodes, and per-host `Ed25519` SSH key hardening (password auth disabled)
-- [ ] **Phase 3 (Part 2):** Docker infrastructure VM (`docker-infra`, `10.10.10.10`, `32 GiB` disk) on `pve-t630` (`VLAN 10`) — base Debian 12 OS provisioned & SSH-hardened (`[x]`); Docker Engine, **Nginx Proxy Manager**, and Cloudflare DNS-01 wildcard TLS (`*.lab.example.com`) (`[ ]`)
+- [x] **Phase 3 (Part 2):** Docker infrastructure VM (`docker-infra`, `10.10.10.10`, `32 GiB`) running **Nginx Proxy Manager** with Cloudflare DNS-01 wildcard TLS (`*.lab.example.com`, host port `81` closed) + dedicated **NetBox IPAM/DCIM** VM (`netbox`, `10.10.10.12`, `64 GiB`, `netbox-docker` behind `https://netbox.lab.example.com`), both SSH-hardened
 - [ ] **Phase 4:** Monitoring & SIEM stack deployment (Wazuh, Zabbix) with log ingestion
 - [ ] **Phase 5:** Active Directory lab build, GPO hardening, and attack/defense detection scenarios
 

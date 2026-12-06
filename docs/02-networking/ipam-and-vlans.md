@@ -76,9 +76,10 @@ Every `/24` lab subnet follows a consistent host addressing scheme:
 
 | IP Address | Hostname / FQDN | Host / Platform | Role | Status |
 | :--- | :--- | :--- | :--- | :--- |
-| `10.10.10.10` | `docker-infra.lab.example.com` | T630 VM `100` (`32 GiB`, `vmbr1`, Tag `10`) | Docker host (Nginx Proxy Manager + internal web apps) | **Active (Base OS / SSH Hardened)** |
+| `10.10.10.10` | `docker-infra.lab.example.com` | T630 VM `100` (`32 GiB`, `vmbr1`, Tag `10`) | Docker host — Nginx Proxy Manager (`*.lab.example.com` Cloudflare DNS-01 TLS) | **Active** |
 | `10.10.10.11` | `dns-pihole.lab.example.com` | T630 LXC `CT 101` (`vmbr1`, Tag `10`) | Primary Split-Horizon DNS (**Pi-hole v6 + Unbound**) | **Active** |
-| `10.10.10.12–19` | *Reserved Pool* | T630 VMs / LXC (`vmbr1`, Tag `10`) | Additional infrastructure VMs and LXC containers | Reserved |
+| `10.10.10.12` | `netbox.lab.example.com` | T630 VM `102` (`64 GiB`, `vmbr1`, Tag `10`) | Dedicated NetBox IPAM / DCIM (`netbox-docker`, proxied via NPM) | **Active** |
+| `10.10.10.13–19` | *Reserved Pool* | T630 VMs / LXC (`vmbr1`, Tag `10`) | Additional infrastructure VMs and LXC containers | Reserved |
 | `10.10.10.20` | `rpi5.lab.example.com` | Raspberry Pi 5 (Physical) | Secondary DNS & auxiliary infrastructure node | Reserved |
 | `10.10.20.10` | `wazuh.lab.example.com` | MiniPC VM (`vmbr1`, Tag `20`) | Wazuh SIEM / XDR server | Reserved |
 | `10.10.20.11` | `zabbix.lab.example.com` | MiniPC VM (`vmbr1`, Tag `20`) | Zabbix monitoring server | Reserved |

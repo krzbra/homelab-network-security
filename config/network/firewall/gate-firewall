@@ -1,0 +1,501 @@
+
+config defaults
+	option input 'ACCEPT'
+	option output 'ACCEPT'
+	option forward 'REJECT'
+	option synflood_protect '1'
+
+config zone
+	option name 'wan'
+	list network 'wan'
+	list network 'wan6'
+	list network 'wwan'
+	option output 'ACCEPT'
+	option forward 'REJECT'
+	option masq '1'
+	option mtu_fix '1'
+	option input 'DROP'
+
+config zone
+	option name 'lan'
+	list network 'lan'
+	option input 'ACCEPT'
+	option output 'ACCEPT'
+	option forward 'ACCEPT'
+
+config rule
+	option name 'Allow-DHCP-Renew'
+	option src 'wan'
+	option proto 'udp'
+	option dest_port '68'
+	option target 'ACCEPT'
+	option family 'ipv4'
+
+config rule
+	option name 'FW-01'
+	list proto 'all'
+	option src '*'
+	option dest 'wan'
+	list dest_ip '192.168.0.0/16'
+	list dest_ip '172.16.0.0/16'
+	list dest_ip '10.0.0.0/8'
+	option target 'DROP'
+
+config rule
+	option name 'IN-01'
+	list proto 'udp'
+	option src 'ad_lab'
+	option dest_port '67-68'
+	option target 'ACCEPT'
+
+config rule
+	option name 'IN-02'
+	list proto 'icmp'
+	option target 'ACCEPT'
+	option src 'infra'
+	list dest_ip '10.10.10.1'
+
+config rule
+	option name 'IN-02'
+	list proto 'icmp'
+	option src 'soc'
+	option target 'ACCEPT'
+	list dest_ip '10.10.20.1'
+
+config rule
+	option name 'IN-02'
+	list proto 'icmp'
+	option src 'ad_lab'
+	option target 'ACCEPT'
+	list dest_ip '10.10.30.1'
+
+config rule
+	option name 'IN-03'
+	list proto 'tcp'
+	option src 'infra'
+	option dest_port '22 80 443'
+	option target 'DROP'
+
+config rule
+	option name 'IN-03'
+	list proto 'tcp'
+	option src 'soc'
+	option dest_port '22 80 443'
+	option target 'DROP'
+
+config rule
+	option name 'IN-03'
+	list proto 'tcp'
+	option src 'ad_lab'
+	option dest_port '22 80 443'
+	option target 'DROP'
+
+config rule
+	option name 'FW-02'
+	option src 'lan'
+	option dest_port '22 80 81 443 3389'
+	option target 'ACCEPT'
+	list proto 'tcp'
+	list proto 'icmp'
+	option dest 'infra'
+
+config rule
+	option name 'FW-02'
+	list proto 'tcp'
+	list proto 'icmp'
+	option src 'lan'
+	option dest 'soc'
+	option dest_port '22 80 81 443 3389'
+	option target 'ACCEPT'
+
+config rule
+	option name 'FW-02'
+	option src 'lan'
+	option target 'ACCEPT'
+	list proto 'tcp'
+	list proto 'icmp'
+	option dest 'ad_lab'
+	option dest_port '22 80 81 443 3389'
+
+config rule
+	option name 'FW-03'
+	list proto 'all'
+	option src 'soc'
+	option dest 'lan'
+	option target 'DROP'
+
+config rule
+	option name 'FW-03'
+	option src 'infra'
+	option dest 'lan'
+	option target 'DROP'
+	list proto 'all'
+
+config rule
+	option name 'FW-03'
+	option src 'ad_lab'
+	option dest 'lan'
+	option target 'DROP'
+	list proto 'all'
+
+config rule
+	option name 'FW-04'
+	option src 'lan'
+	option dest 'infra'
+	option dest_port '53'
+	option target 'ACCEPT'
+	list dest_ip '10.10.10.11'
+	list dest_ip '10.10.10.20'
+
+config rule
+	option name 'FW-04'
+	option src 'soc'
+	option dest 'infra'
+	option dest_port '53'
+	option target 'ACCEPT'
+	list dest_ip '10.10.10.11'
+	list dest_ip '10.10.10.20'
+
+config rule
+	option name 'FW-04'
+	option src 'ad_lab'
+	option dest 'infra'
+	option dest_port '53'
+	option target 'ACCEPT'
+	list dest_ip '10.10.10.11'
+	list dest_ip '10.10.10.20'
+
+config rule
+	option name 'FW-05'
+	list proto 'tcp'
+	option src 'ad_lab'
+	option dest 'infra'
+	option dest_port '443'
+	option target 'ACCEPT'
+
+config rule
+	option name 'FW-06'
+	list proto 'tcp'
+	option src 'lan'
+	option dest 'soc'
+	list dest_ip '10.10.20.10'
+	option dest_port '1514-1515'
+	option target 'ACCEPT'
+
+config rule
+	option name 'FW-06'
+	list proto 'tcp'
+	option src 'infra'
+	option dest 'soc'
+	list dest_ip '10.10.20.10'
+	option dest_port '1514-1515'
+	option target 'ACCEPT'
+
+config rule
+	option name 'FW-06'
+	list proto 'tcp'
+	option src 'ad_lab'
+	option dest 'soc'
+	list dest_ip '10.10.20.10'
+	option dest_port '1514-1515'
+	option target 'ACCEPT'
+
+config rule
+	option name 'FW-07'
+	option src 'lan'
+	option dest 'soc'
+	list dest_ip '10.10.20.10'
+	option dest_port '514'
+	option target 'ACCEPT'
+
+config rule
+	option name 'FW-07'
+	option src 'infra'
+	option dest 'soc'
+	list dest_ip '10.10.20.10'
+	option dest_port '514'
+	option target 'ACCEPT'
+
+config rule
+	option name 'FW-07'
+	option src 'ad_lab'
+	option dest 'soc'
+	list dest_ip '10.10.20.10'
+	option dest_port '514'
+	option target 'ACCEPT'
+
+config rule
+	option name 'FW-08'
+	list proto 'tcp'
+	option src 'lan'
+	option dest 'soc'
+	list dest_ip '10.10.20.11'
+	option dest_port '10051'
+	option target 'ACCEPT'
+
+config rule
+	list proto 'tcp'
+	option src 'infra'
+	option dest 'soc'
+	list dest_ip '10.10.20.11'
+	option dest_port '10051'
+	option target 'ACCEPT'
+	option name 'FW-08'
+
+config rule
+	option name 'FW-08'
+	list proto 'tcp'
+	option src 'ad_lab'
+	option dest 'soc'
+	list dest_ip '10.10.20.11'
+	option dest_port '10051'
+	option target 'ACCEPT'
+
+config rule
+	option name 'FW-09'
+	list proto 'tcp'
+	list proto 'udp'
+	list proto 'icmp'
+	option src 'soc'
+	list src_ip '10.10.20.11'
+	option dest 'lan'
+	option dest_port '10050 161'
+	option target 'ACCEPT'
+
+config rule
+	option name 'FW-09'
+	list proto 'tcp'
+	list proto 'udp'
+	list proto 'icmp'
+	option src 'soc'
+	list src_ip '10.10.20.11'
+	option dest 'infra'
+	option dest_port '10050 161'
+	option target 'ACCEPT'
+
+config rule
+	option name 'FW-09'
+	list proto 'tcp'
+	list proto 'udp'
+	list proto 'icmp'
+	option src 'soc'
+	list src_ip '10.10.20.11'
+	option dest 'ad_lab'
+	option dest_port '10050 161'
+	option target 'ACCEPT'
+
+config rule
+	option name 'FW-10'
+	option dest 'wan'
+	option dest_port '80 443 123 53 853'
+	option target 'ACCEPT'
+	list proto 'tcp'
+	list proto 'udp'
+	option src 'infra'
+
+config rule
+	option name 'FW-11'
+	option src 'soc'
+	option dest 'wan'
+	option dest_port '80 443 123'
+	option target 'ACCEPT'
+
+config rule
+	option name 'FW-12'
+	option src 'ad_lab'
+	option dest 'wan'
+	option dest_port '80 443 123'
+	option target 'ACCEPT'
+
+config rule
+	option name 'FW-13'
+	option src 'lan'
+	option dest 'wan'
+	option dest_port '80 443 123'
+	option target 'ACCEPT'
+
+config rule
+	option name 'Allow-ISAKMP'
+	option src 'wan'
+	option dest 'lan'
+	option dest_port '500'
+	option proto 'udp'
+	option target 'ACCEPT'
+	option enabled '0'
+
+config rule
+	option name 'Allow-IGMP'
+	option src 'wan'
+	option proto 'igmp'
+	option family 'ipv4'
+	option target 'ACCEPT'
+	option enabled '0'
+
+config rule
+	option name 'Allow-DHCPv6'
+	option src 'wan'
+	option proto 'udp'
+	option dest_port '546'
+	option family 'ipv6'
+	option target 'ACCEPT'
+	option enabled '0'
+
+config rule
+	option name 'Allow-MLD'
+	option src 'wan'
+	option proto 'icmp'
+	option src_ip 'fe80::/10'
+	list icmp_type '130/0'
+	list icmp_type '131/0'
+	list icmp_type '132/0'
+	list icmp_type '143/0'
+	option family 'ipv6'
+	option target 'ACCEPT'
+	option enabled '0'
+
+config rule
+	option name 'Allow-ICMPv6-Input'
+	option src 'wan'
+	option proto 'icmp'
+	option limit '1000/sec'
+	option family 'ipv6'
+	option target 'ACCEPT'
+	list icmp_type 'destination-unreachable'
+	list icmp_type 'packet-too-big'
+	list icmp_type 'time-exceeded'
+	list icmp_type 'bad-header'
+	list icmp_type 'unknown-header-type'
+	list icmp_type 'router-solicitation'
+	list icmp_type 'neighbour-solicitation'
+	list icmp_type 'router-advertisement'
+	list icmp_type 'neighbour-advertisement'
+	option enabled '0'
+
+config rule
+	option name 'Allow-ICMPv6-Forward'
+	option src 'wan'
+	option dest '*'
+	option proto 'icmp'
+	option limit '1000/sec'
+	option family 'ipv6'
+	option target 'ACCEPT'
+	list icmp_type 'destination-unreachable'
+	list icmp_type 'packet-too-big'
+	list icmp_type 'time-exceeded'
+	list icmp_type 'bad-header'
+	list icmp_type 'unknown-header-type'
+	option enabled '0'
+
+config rule
+	option name 'Allow-IPSec-ESP'
+	option src 'wan'
+	option dest 'lan'
+	option proto 'esp'
+	option target 'ACCEPT'
+	option enabled '0'
+
+config rule
+	option name 'Support-UDP-Traceroute'
+	option src 'wan'
+	option dest_port '33434:33689'
+	option proto 'udp'
+	option family 'ipv4'
+	option target 'REJECT'
+	option enabled '0'
+
+config include
+	option path '/etc/firewall.user'
+
+config include 'nat6'
+	option path '/etc/firewall.nat6'
+	option reload '1'
+
+config include 'dns_order'
+	option type 'script'
+	option path '/etc/firewall.dns_order'
+	option reload '1'
+	option enabled '1'
+
+config include
+	option enabled '1'
+	option type 'script'
+	option path '/etc/netifyd/iptables-init.sh'
+	option reload '1'
+	option fw4_compatible '1'
+
+config include 'vpnclient'
+	option type 'script'
+	option path '/usr/bin/rtp2.sh'
+	option reload '0'
+
+config include 'glblock'
+	option type 'script'
+	option path '/usr/bin/gl_block.sh'
+	option reload '1'
+
+config include 'security'
+	option type 'script'
+	option path '/etc/firewall.security'
+	option reload '1'
+
+config include
+	option type 'script'
+	option path '/etc/firewall.pf'
+	option reload '0'
+
+config zone
+	option name 'infra'
+	option output 'ACCEPT'
+	option forward 'REJECT'
+	list network 'infra'
+	option input 'REJECT'
+
+config zone
+	option name 'soc'
+	option output 'ACCEPT'
+	option forward 'REJECT'
+	list network 'SOC'
+	option input 'REJECT'
+
+config zone
+	option name 'ad_lab'
+	option output 'ACCEPT'
+	option forward 'REJECT'
+	list network 'AD_LAB'
+	option input 'REJECT'
+
+config zone
+	option input 'ACCEPT'
+	option output 'ACCEPT'
+	option forward 'REJECT'
+	list network 'wg0'
+	option name 'vpn_admin'
+
+config forwarding
+	option dest 'ad_lab'
+
+config forwarding
+	option dest 'infra'
+
+config forwarding
+	option dest 'lan'
+
+config forwarding
+	option dest 'soc'
+
+config forwarding
+	option src 'vpn_admin'
+	option dest 'ad_lab'
+
+config forwarding
+	option src 'vpn_admin'
+	option dest 'infra'
+
+config forwarding
+	option src 'vpn_admin'
+	option dest 'lan'
+
+config forwarding
+	option src 'vpn_admin'
+	option dest 'soc'
+

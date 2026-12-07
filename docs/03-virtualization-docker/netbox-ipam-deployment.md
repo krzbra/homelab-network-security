@@ -45,9 +45,15 @@ Deployed from the official `netbox-community/netbox-docker` (`release` branch) i
 ### Operational Note (First-Boot Migration)
 On low-power CPUs (HP T630), initial PostgreSQL schema migrations can exceed the initial `depends_on` startup timeout, leaving `netbox-worker` in the `Created` state after `netbox` finishes migrating. Running `docker compose up -d` once `netbox` reaches `Up (healthy)` starts the worker cleanly (`5/5` services healthy).
 
+### Power-Loss Recovery (`restart: unless-stopped`)
+Because the upstream `netbox-docker` `docker-compose.yml` omits a restart policy by default, all five services (`netbox`, `netbox-worker`, `postgres`, `redis`, `redis-cache`) are explicitly configured with `restart: unless-stopped` in `/opt/stacks/netbox/docker-compose.override.yml`. This guarantees automatic stack recovery after VM reboots or power outages while respecting manual `docker compose stop` operations.
+
 ---
 
-## 3. Initial REST API Seeding (Source of Truth)
+## 3. REST API Seeding (Full L1–L3 Source of Truth)
 
-* **API Verification:** Verified `Bearer` (v2 token) authentication against `/api/status/` (`rq-workers-running: 1`).
-* **Seeded Objects:** Created `Site` (`Homelab`), 4 VLANs (`10 INFRA`, `20 SOC`, `30 LAB`, `99 MGMT`), and corresponding IPv4 prefixes (`10.10.10.0/24`, `10.10.20.0/24`, `10.10.30.0/24`, `10.10.99.0/24`) scoped to `Homelab` and linked to their VLANs.
+Populated programmatically from the admin workstation via NetBox REST API v2 (`Authorization: Bearer <token>`, `curl` + `jq` bulk requests) on **2026-12-07** to maintain strict 1:1 parity with `docs/02-networking/`:
+
+* **IPAM & VLANs:** `Site` (`Homelab`), 6 VLANs (`10 INFRA`, `20 SOC`, `30 AD-LAB`, `99 MGMT`, `199 WAN-TRANSIT`, `666 BLACKHOLE`), 7 IPv4 prefixes (nested under `10.10.0.0/16` container), 2 IP Ranges (`10.10.30.100-200/24` active DHCP with `mark_utilized: true`; `10.10.10.13-19/24` reserved), and 23 static/reserved IP addresses with `Primary IPv4` bindings.
+* **DCIM & Virtualization:** 6 Device Roles, 5 Manufacturers, 6 Device Types, 7 physical Devices (`gate`, `core-switch`, `access-switch-1`, `access-switch-2`, `pve-t630`, `pve-minipc`, plus `rpi5` as `planned`), 2 standalone `Proxmox VE` Clusters, and 5 Virtual Machines / LXC containers (`docker-infra`, `dns-pihole`, `netbox` active; `wazuh`, `zabbix` planned).
+* **Physical Layer & Cabling:** 40 DCIM interfaces (including 802.1Q `parent` subinterfaces on `gate:lan`, Linux `nic0`/`nic1` bridged to `vmbr0`/`vmbr1`, pruned trunks, and administratively disabled `VLAN 666` blackhole ports), 5 VM interfaces, and 8 physical cable connections (`7 connected`, `1 planned` to `rpi5`).

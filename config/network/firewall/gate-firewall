@@ -37,7 +37,7 @@ config rule
 	option src '*'
 	option dest 'wan'
 	list dest_ip '192.168.0.0/16'
-	list dest_ip '172.16.0.0/16'
+	list dest_ip '172.16.0.0/12'
 	list dest_ip '10.0.0.0/8'
 	option target 'DROP'
 
@@ -172,6 +172,7 @@ config rule
 	option dest 'infra'
 	option dest_port '443'
 	option target 'ACCEPT'
+	list dest_ip '10.10.10.10'
 
 config rule
 	option name 'FW-06'
@@ -470,18 +471,6 @@ config zone
 	option forward 'REJECT'
 	list network 'wg0'
 	option name 'vpn_admin'
-
-config forwarding
-	option dest 'ad_lab'
-
-config forwarding
-	option dest 'infra'
-
-config forwarding
-	option dest 'lan'
-
-config forwarding
-	option dest 'soc'
 
 config forwarding
 	option src 'vpn_admin'

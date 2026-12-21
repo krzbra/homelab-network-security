@@ -55,7 +55,7 @@ Rules are evaluated top-to-bottom. Any traffic not explicitly matched falls thro
 
 | Rule ID | Source Zone | Destination Zone / Net | Protocol / Port | Action | Justification |
 | :--- | :--- | :--- | :--- | :--- | :--- |
-| **FW-01** | `lan, infra, soc, ad_lab` | `wan` (`RFC 1918`: `192.168.0.0/16`, `172.16.0.0/12`, `10.0.0.0/8`) | `ANY` | **DROP (Log)** | Defense-in-depth block preventing any lab host from probing the upstream home network |
+| **FW-01** | `*` (Any) | `wan` (`10.0.0.0/8`, `172.16.0.0/12`, `192.168.0.0/16`) | All | `DROP` | Prevent RFC1918 leakage from lab VLANs into upstream home LAN |
 
 ### B. Administrative Access (`MGMT` / `lan` & `vpn_admin`)
 

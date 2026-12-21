@@ -37,7 +37,8 @@ flowchart TB
     SW1 --> T630["T630 (Proxmox VE)<br/>LXC DNS & Docker NPM"]
     SW1 --> RPI["Raspberry Pi 5<br/>Auxiliary Node"]
     SW2 --> MiniPC["MiniPC (Proxmox VE)<br/>Wazuh SIEM & Zabbix"]
-    SW2 --> PC["Workstation PC<br/>Active Directory VMs & CML"]
+    SW2 -->|"Access VLAN 30 (L2 Bridge)"| PC["Workstation PC<br/>Dual-NIC: AD Lab VMs & CML"]
+    UBQ -.->|"Home LAN (Host OS)"| PC
 ```
 
 ---
@@ -52,7 +53,7 @@ flowchart TB
 | **T630** | Virtualization Host #1 | Proxmox VE, LXC (`Pi-hole v6 + Unbound`), Docker (`Nginx Proxy Manager`) |
 | **MiniPC** | Virtualization Host #2 (SOC) | Proxmox VE, Wazuh (SIEM/XDR), Zabbix |
 | **Raspberry Pi 5** | Auxiliary Infrastructure Node | Secondary DNS / Portainer / Proxmox QDevice |
-| **Workstation PC** | Compute & Simulation Node | Active Directory Lab VMs, Cisco Modeling Labs (CML) |
+| **Workstation PC** | Compute & Simulation Node | Dual-NIC VirtualBox/VMware host (L2-bridged `VLAN 30`), Active Directory Lab VMs, Cisco Modeling Labs (CML) |
 
 ---
 
@@ -63,10 +64,10 @@ flowchart TB
 - [x] **Phase 2:** Physical network deployment & verification — `gate`, all 3 TP-Link switches (`core-switch`, `access-switch-1/2`), edge-port VLAN tests, and dual-NIC Proxmox VE onboarding (`pve-t630`, `pve-minipc`) complete
 - [x] **Phase 2.5:** Remote management VPN — WireGuard Hub-and-Spoke on Oracle Cloud Free Tier VPS (`10.99.0.0/24`, `vpn_admin` zone without NAT), Split-Tunnel client endpoints (`admin-mac`, `admin-phone`, `admin-ipad`), and local-ISP lab egress verified
 - [x] **Phase 3 (Part 1) & SSH Hardening:** Dedicated unprivileged LXC `dns-pihole` (`10.10.10.11`) running **Pi-hole v6 + Unbound** (Split-Horizon DNS for `example.com`), standardized host FQDNs across all nodes, and per-host `Ed25519` SSH key hardening (password auth disabled)
-- [x] **Phase 3 (Part 1) & SSH Hardening:** Dedicated unprivileged LXC `dns-pihole` (`10.10.10.11`) running **Pi-hole v6 + Unbound** (Split-Horizon DNS for `example.com`), standardized host FQDNs across all nodes, and per-host `Ed25519` SSH key hardening (password auth disabled)
 - [x] **Phase 3 (Part 2):** Docker infrastructure VM (`docker-infra`, `10.10.10.10`, `32 GiB`) running **Nginx Proxy Manager** with Cloudflare DNS-01 wildcard TLS (`*.lab.example.com`, host port `81` closed) + dedicated **NetBox IPAM/DCIM** VM (`netbox`, `10.10.10.12`, `64 GiB`, `netbox-docker` behind `https://netbox.lab.example.com`), both SSH-hardened
 - [ ] **Phase 4:** Monitoring & SIEM stack deployment (Wazuh, Zabbix) with log ingestion
-- [ ] **Phase 5:** Active Directory lab build, GPO hardening, and attack/defense detection scenarios
+- [x] **Phase 5 (Part 1):** Workstation PC onboarding (`VLAN 30` / `10.10.30.0/24`) using Dual-NIC L2-only bridged isolation (`Lab-VLAN30` with host TCP/IP disabled), plus OpenWrt firewall audit & remediation (removed orphaned wildcard `forwarding` rules — [RCA](docs/troubleshooting/openwrt-orphaned-forwarding-vlan-leak.md), fixed `FW-01` RFC1918 mask to `172.16.0.0/12`, scoped `FW-05` to `10.10.10.10`)
+- [ ] **Phase 5 (Part 2):** Active Directory lab build (`DC01`, `WIN-CLI01`), OU/GPO hardening, and attack/defense detection scenarios
 
 ---
 
@@ -78,11 +79,11 @@ flowchart TB
 | [`docs/01-architecture/`](docs/01-architecture/) | High-Level Design (HLD), design assumptions, and hardware specifications |
 | [`docs/02-networking/`](docs/02-networking/) | IPAM table, VLAN plan, switch port allocation, and firewall ACL matrix |
 | [`docs/03-virtualization-docker/`](docs/03-virtualization-docker/) | Proxmox VE LXC/VM setup, Split-Horizon DNS (`Pi-hole + Unbound`), and Docker architecture |
-| [`docs/04-active-directory/`](docs/04-active-directory/) | AD domain hierarchy, OU structure, GPOs, and hardening checklists |
+| [`docs/04-active-directory/`](docs/04-active-directory/) | Workstation L2-bridged isolation, AD domain hierarchy, OU structure, GPOs, and hardening checklists |
 | [`docs/05-cybersecurity/`](docs/05-cybersecurity/) | Host/SSH hardening baselines, SIEM/monitoring configuration, and security reports |
 | [`docs/adr/`](docs/adr/) | Architecture Decision Records documenting key engineering trade-offs |
-| [`docs/troubleshooting/`](docs/troubleshooting/) | Root Cause Analysis (RCA) logs for resolved infrastructure issues |
-| [`configs/`](configs/) | Sanitized configuration templates (`docker-compose.yml`, `.env.example`, network configs) |
+| [`docs/troubleshooting/`](docs/troubleshooting/) | Root Cause Analysis (RCA) logs for resolved infrastructure issues (including OpenWrt `fw4` forwarding leak) |
+| [`config/`](config/) | Sanitized configuration templates (`docker-compose.yml`, `.env.example`, network configs) |
 
 ---
 

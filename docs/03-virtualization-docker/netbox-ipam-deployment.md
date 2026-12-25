@@ -40,7 +40,7 @@ Deployed from the official `netbox-community/netbox-docker` (`release` branch) i
 ### Security & Reverse Proxy Integration
 * Default `DB_PASSWORD`, `POSTGRES_PASSWORD`, and `SECRET_KEY` in `env/netbox.env` and `env/postgres.env` replaced with cryptographically random values generated via `openssl rand -hex`.
 * Per-host `Ed25519` SSH keys deployed (`id_ed25519_netbox`, `termius-netbox`) with password authentication disabled via `/etc/ssh/sshd_config.d/01-hardening.conf`.
-* Exposed exclusively via Nginx Proxy Manager (`https://netbox.lab.example.com` -> `http://10.10.10.12:8000`) using the `*.lab.example.com` wildcard certificate; no direct Pi-hole `A` override added so wildcard routing sends traffic through NPM.
+* Published through Nginx Proxy Manager (`https://netbox.lab.example.com` -> `http://10.10.10.12:8000`) using the `*.lab.example.com` wildcard certificate; no direct Pi-hole `A` override added so wildcard routing sends traffic through NPM. The saved Compose override also publishes backend port 8000 on the VM; exclusive proxy access is not established by that mapping alone and requires host/network access-control verification.
 
 ### Operational Note (First-Boot Migration)
 On low-power CPUs (HP T630), initial PostgreSQL schema migrations can exceed the initial `depends_on` startup timeout, leaving `netbox-worker` in the `Created` state after `netbox` finishes migrating. Running `docker compose up -d` once `netbox` reaches `Up (healthy)` starts the worker cleanly (`5/5` services healthy).

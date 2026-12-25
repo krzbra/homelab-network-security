@@ -20,7 +20,7 @@ This document serves as the single source of truth for Layer 2 VLAN segmentation
 | **VLAN 10** | `INFRA` | `10.10.10.0/24` | `10.10.10.1` (`gate`) | Disabled *(Static)* | **Active (Verified)** | Core infrastructure: DNS LXC (`10.10.10.11`), Docker VM (`10.10.10.10`), Raspberry Pi 5 |
 | **VLAN 20** | `SOC` | `10.10.20.0/24` | `10.10.20.1` (`gate`) | Disabled *(Static)* | **Active (Verified)** | Security monitoring & SIEM stack on `pve-minipc` (Wazuh, Zabbix) |
 | **VLAN 30** | `AD-LAB` | `10.10.30.0/24` | `10.10.30.1` (`gate`) | `10.10.30.100–200` *(DNS: `.10.11`)* | **Active (Verified)** | Active Directory domain controllers, Windows clients, and CML lab |
-| **VLAN 99** | `MGMT` | `10.10.99.0/24` | `10.10.99.1` (`gate`) | Disabled *(Static)* | **Active (Verified)** | Out-of-band management (router, switches, Proxmox UI/SSH, rescue port) |
+| **VLAN 99** | `MGMT` | `10.10.99.0/24` | `10.10.99.1` (`gate`) | Disabled *(Static)* | **Active (Verified)** | Dedicated in-band management (router, switches, Proxmox UI/SSH, rescue port) |
 | **VLAN 666** | `BLACKHOLE` | *Unrouted (L2 only)* | None | Disabled | **Active (Verified)** | Security parking VLAN for unused ports and untagged frames on server trunks |
 | **L3 Overlay** | `vpn_admin` (`wg0`) | `10.99.0.0/24` | `10.99.0.1` *(Hub)* / `.2` *(`gate`)* | Disabled *(Static)* | **Active (Verified)** | Encrypted WireGuard Hub-and-Spoke remote administration via Oracle VPS |
 

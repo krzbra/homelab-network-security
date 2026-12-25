@@ -114,4 +114,25 @@ flowchart TB
 
 ## Security & OPSEC Notice
 
-Configuration files, screenshots, and logs are intended to be sanitized before commit. Public release requires a separate review of files and Git history. Sensitive data—including credentials, API tokens, private keys, and real public IP addresses—must be excluded or replaced with RFC 5737 documentation ranges and placeholders.
+This repository is a sanitized documentation and portfolio
+version of a privately maintained homelab.
+
+The following measures have been applied before publication:
+
+- Real domain names replaced with `example.com` and its subdomains.
+- Personal email addresses in Git metadata replaced with GitHub noreply addresses.
+- Credentials and sensitive configuration values excluded or replaced with placeholders.
+- Git history and current files scanned using Gitleaks.
+- Embedded Draw.io XML data reviewed.
+- Git object integrity verified.
+
+Private IPv4 addressing, VLAN identifiers, logical topology,
+and selected configuration examples are retained for educational
+and technical documentation purposes.
+
+Configuration files are illustrative and may require
+environment-specific adjustments before deployment.
+
+Automated secret scanning reduces the risk of accidental
+disclosure but does not guarantee the absence of sensitive data.
+

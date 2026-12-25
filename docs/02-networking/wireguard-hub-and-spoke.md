@@ -99,6 +99,7 @@ Service enabled persistently via `systemctl enable --now wg-quick@wg0`.
 [Interface]
 PrivateKey = <CLIENT_PRIVATE_KEY>
 Address = 10.99.0.<10|11|12>/32
+DNS = 10.10.10.11
 
 [Peer]
 PublicKey = <VPS_PUBLIC_KEY>
@@ -107,7 +108,7 @@ AllowedIPs = 10.99.0.0/24, 10.10.0.0/16
 ```
 
 * **Provisioning:** `admin-mac` imported into the native macOS WireGuard app; `admin-phone` and `admin-ipad` provisioned via terminal QR codes (`qrencode -t ansiutf8`).
-* **DNS & Keepalive:** `DNS` is intentionally omitted until Phase 3 deploys internal AdGuard Home (`10.10.10.10`) so local home DNS resolution remains unaffected. `PersistentKeepalive` is omitted on client endpoints (clients always initiate connections; preserves mobile battery).
+* **DNS & Keepalive:** The original Phase 2.5 profiles omitted DNS. Phase 3 documentation now records Pi-hole / Unbound (`10.10.10.11`) as the VPN client resolver; see [IPAM](ipam-and-vlans.md) and [DNS deployment](../03-virtualization-docker/split-horizon-dns-pihole-unbound.md). The template reflects that documented state; verify per-device DNS settings and resolution when reviewing clients. `PersistentKeepalive` is omitted on client endpoints (clients always initiate connections; preserves mobile battery).
 * **Key Hygiene:** After confirming all three clients connected, temporary client configuration files containing private keys were permanently destroyed on the VPS via `shred -u /etc/wireguard/clients/*.conf && rmdir /etc/wireguard/clients`. Client private keys now exist solely on their respective endpoints.
 
 ---

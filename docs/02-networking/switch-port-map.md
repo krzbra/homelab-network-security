@@ -22,7 +22,7 @@ This document defines the physical cabling, IEEE 802.1Q VLAN tagging, PVID setti
 | **2** | `access-switch-1` (Port 1) | Trunk | `99` | `99` | `10` | **Up** | Downlink to Infra switch (pruned) |
 | **3** | `access-switch-2` (Port 1) | Trunk | `99` | `99` | `20, 30` | **Up** | Downlink to SOC/AD switch (pruned) |
 | **4** | *Unused* | Blackhole | `666` | `666` | *None* | **Down** | Administratively disabled |
-| **5** | Admin Workstation (Direct Cable) | Access | `99` | `99` | *None* | **Up** | Out-of-Band Admin / Rescue Port |
+| **5** | Admin Workstation (Direct Cable) | Access | `99` | `99` | *None* | **Up** | Local Admin / Rescue Port (in-band) |
 
 ---
 
@@ -48,7 +48,7 @@ This document defines the physical cabling, IEEE 802.1Q VLAN tagging, PVID setti
 | **1** | `core-switch` (Port 3) | Trunk | `99` | `99` | `20, 30` | **Up** | Core uplink |
 | **2** | `pve-minipc` — `NIC 1` (`vmbr0`) | Access | `99` | `99` | *None* | **Up** | Proxmox VE Management Plane (`10.10.99.11`) |
 | **3** | `pve-minipc` — `NIC 2` (`vmbr1`) | Trunk | `666` | `666` | `20` | **Up** | VLAN-aware SOC VM Data Plane (no host IP) |
-| **4** | `Workstation PC` (AD Lab / CML) | Access | `30` | `30` | *None* | **Down** | Verified with DHCP; returned to standby until PC connects |
+| **4** | `Workstation PC` (AD Lab / CML) | Access | `30` | `30` | *None* | **Enabled at onboarding; current link unverified** | Phase 5 Part 1 records workstation integration; see [workstation isolation](../04-active-directory/workstation-network-isolation.md) |
 | **5** | *Unused* | Blackhole | `666` | `666` | *None* | **Down** | Administratively disabled |
 | **6** | *Unused* | Blackhole | `666` | `666` | *None* | **Down** | Administratively disabled |
 | **7** | *Unused* | Blackhole | `666` | `666` | *None* | **Down** | Administratively disabled |

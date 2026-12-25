@@ -5,11 +5,29 @@
 ![Firewall](https://img.shields.io/badge/Firewall-OpenWrt-00B5E2?style=flat-square&logo=openwrt&logoColor=white)
 ![Hypervisor](https://img.shields.io/badge/Hypervisor-Proxmox%20VE-E57000?style=flat-square&logo=proxmox&logoColor=white)
 ![Containers](https://img.shields.io/badge/Containers-Docker-2496ED?style=flat-square&logo=docker&logoColor=white)
-![SIEM](https://img.shields.io/badge/SIEM-Wazuh-00A9E0?style=flat-square)
 
 A hands-on networking and cybersecurity laboratory built using **Design-First** and **Docs-as-Code** methodologies. The environment simulates a segmented enterprise network isolated from the home LAN, designed to practice L2/L3 networking, zone-based firewalling, virtualization, containerization, Active Directory administration, and security monitoring (SIEM).
 
 ---
+
+## Key Achievements
+
+- Deployed and documented a segmented OpenWrt network with four routed lab VLANs, VLAN pruning, and dedicated management interfaces on two Proxmox hosts.
+- Established remote administration through an Oracle Cloud WireGuard hub with split tunneling and preserved client source addresses.
+- Deployed Pi-hole v6 with Unbound, internal HTTPS through Nginx Proxy Manager, and NetBox IPAM/DCIM with REST API seeding.
+- Documented key-based SSH hardening and six real troubleshooting cases, including [remediation of an inter-VLAN forwarding leak](docs/troubleshooting/006-openwrt-orphaned-forwarding-vlan-leak.md).
+
+### Current implementation status
+
+| Component | Status |
+| --- | --- |
+| Network, firewall baseline, Proxmox hosts, WireGuard | Implemented; historical verification documented |
+| Pi-hole / Unbound, NPM, NetBox | Implemented; historical verification documented |
+| AD workstation network integration | Implemented; documented in Phase 5 Part 1 |
+| Active Directory services and GPO | In progress / not yet documented as deployed |
+| Wazuh, Zabbix, secondary DNS | Planned |
+
+Status reflects the repository records, not a live health check. See the roadmap and individual deployment documents for evidence.
 
 ## Key Objectives
 
@@ -21,22 +39,29 @@ A hands-on networking and cybersecurity laboratory built using **Design-First** 
 
 ---
 
-## Hardware Topology
+## Topology
 
 ![Homelab Physical Topology](diagrams/homelab.drawio.svg)
+
+### Logical overview (including remote access)
+
+Solid links represent local connectivity; dashed links represent the VPN overlay, home-side workstation link or planned equipment.
 
 ```mermaid
 flowchart TB
     ISP(("Internet")) --> UBQ["Home LAN<br/>(Ubiquiti)"]
-    UBQ -->|"WAN"| FW["GL.iNet Brume 2<br/>(OpenWrt Firewall & Router)"]
+    ISP --> OCI["Oracle Cloud VPS<br/>WireGuard hub"]
+    ADMIN["Remote admin clients"] -.->|"WireGuard"| OCI
+    FW -.->|"WireGuard spoke (outbound)"| OCI
+    UBQ -->|"WAN transit VLAN 199"| FW["GL.iNet Brume 2<br/>(OpenWrt Firewall & Router)"]
     FW -->|"802.1Q Trunk"| CORE["TP-Link SG105E<br/>(Core Switch)"]
 
     CORE -->|"Trunk"| SW1["TP-Link SG108E #1<br/>(Access Switch)"]
     CORE -->|"Trunk"| SW2["TP-Link SG108E #2<br/>(Access Switch)"]
 
-    SW1 --> T630["T630 (Proxmox VE)<br/>LXC DNS & Docker NPM"]
-    SW1 --> RPI["Raspberry Pi 5<br/>Auxiliary Node"]
-    SW2 --> MiniPC["MiniPC (Proxmox VE)<br/>Wazuh SIEM & Zabbix"]
+    SW1 -->|"MGMT + separate data NIC"| T630["T630 (Proxmox VE)<br/>Pi-hole / Unbound, NPM, NetBox"]
+    SW1 -.-> RPI["Raspberry Pi 5<br/>Planned secondary DNS"]
+    SW2 -->|"MGMT + separate data NIC"| MiniPC["MiniPC (Proxmox VE)<br/>Wazuh & Zabbix planned"]
     SW2 -->|"Access VLAN 30 (L2 Bridge)"| PC["Workstation PC<br/>Dual-NIC: AD Lab VMs & CML"]
     UBQ -.->|"Home LAN (Host OS)"| PC
 ```
@@ -66,7 +91,7 @@ flowchart TB
 - [x] **Phase 3 (Part 1) & SSH Hardening:** Dedicated unprivileged LXC `dns-pihole` (`10.10.10.11`) running **Pi-hole v6 + Unbound** (Split-Horizon DNS for `example.com`), standardized host FQDNs across all nodes, and per-host `Ed25519` SSH key hardening (password auth disabled)
 - [x] **Phase 3 (Part 2):** Docker infrastructure VM (`docker-infra`, `10.10.10.10`, `32 GiB`) running **Nginx Proxy Manager** with Cloudflare DNS-01 wildcard TLS (`*.lab.example.com`, host port `81` closed) + dedicated **NetBox IPAM/DCIM** VM (`netbox`, `10.10.10.12`, `64 GiB`, `netbox-docker` behind `https://netbox.lab.example.com`), both SSH-hardened
 - [ ] **Phase 4:** Monitoring & SIEM stack deployment (Wazuh, Zabbix) with log ingestion
-- [x] **Phase 5 (Part 1):** Workstation PC onboarding (`VLAN 30` / `10.10.30.0/24`) using Dual-NIC L2-only bridged isolation (`Lab-VLAN30` with host TCP/IP disabled), plus OpenWrt firewall audit & remediation (removed orphaned wildcard `forwarding` rules — [RCA](docs/troubleshooting/openwrt-orphaned-forwarding-vlan-leak.md), fixed `FW-01` RFC1918 mask to `172.16.0.0/12`, scoped `FW-05` to `10.10.10.10`)
+- [x] **Phase 5 (Part 1):** Workstation PC onboarding (`VLAN 30` / `10.10.30.0/24`) using Dual-NIC L2-only bridged isolation (`Lab-VLAN30` with host TCP/IP disabled), plus OpenWrt firewall audit & remediation (removed orphaned wildcard `forwarding` rules — [RCA](docs/troubleshooting/006-openwrt-orphaned-forwarding-vlan-leak.md), fixed `FW-01` RFC1918 mask to `172.16.0.0/12`, scoped `FW-05` to `10.10.10.10`)
 - [ ] **Phase 5 (Part 2):** Active Directory lab build (`DC01`, `WIN-CLI01`), OU/GPO hardening, and attack/defense detection scenarios
 
 ---
@@ -76,7 +101,7 @@ flowchart TB
 | Path | Description |
 | :--- | :--- |
 | [`diagrams/`](diagrams/) | Physical and logical network diagrams (`.drawio.svg`, `.png`) |
-| [`docs/01-architecture/`](docs/01-architecture/) | High-Level Design (HLD), design assumptions, and hardware specifications |
+| [`docs/01-architecture/`](docs/01-architecture/) | Architecture overview, design assumptions, and hardware roles |
 | [`docs/02-networking/`](docs/02-networking/) | IPAM table, VLAN plan, switch port allocation, and firewall ACL matrix |
 | [`docs/03-virtualization-docker/`](docs/03-virtualization-docker/) | Proxmox VE LXC/VM setup, Split-Horizon DNS (`Pi-hole + Unbound`), and Docker architecture |
 | [`docs/04-active-directory/`](docs/04-active-directory/) | Workstation L2-bridged isolation, AD domain hierarchy, OU structure, GPOs, and hardening checklists |
@@ -89,4 +114,4 @@ flowchart TB
 
 ## Security & OPSEC Notice
 
-All configuration files, screenshots, and logs published in this repository are sanitized prior to commit. Sensitive data—including credentials, API tokens, private keys, and real public IP addresses—are excluded via `.gitignore` or replaced with RFC 5737 documentation ranges and placeholders.
+Configuration files, screenshots, and logs are intended to be sanitized before commit. Public release requires a separate review of files and Git history. Sensitive data—including credentials, API tokens, private keys, and real public IP addresses—must be excluded or replaced with RFC 5737 documentation ranges and placeholders.

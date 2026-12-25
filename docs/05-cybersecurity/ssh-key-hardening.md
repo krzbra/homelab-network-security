@@ -1,13 +1,13 @@
 # SSH Key Management & Daemon Hardening
 
-* **Deployment Status:** Complete & Verified (2026-12-06) — Password authentication disabled across all 6 active infrastructure nodes (`gate`, `pve-t630`, `pve-minipc`, `docker-infra`, `dns-pihole`, `netbox`).
+* **Deployment Status:** Implemented (2026-12-06) — password authentication recorded as disabled across six active infrastructure nodes; explicit historical verification checklist covers four hosts, with remaining per-host test evidence pending. Inventory: (`gate`, `pve-t630`, `pve-minipc`, `docker-infra`, `dns-pihole`, `netbox`).
 * **Related Docs:** [WireGuard Hub-and-Spoke VPN](../02-networking/wireguard-hub-and-spoke.md) | [Firewall Zones & ACL Matrix](../02-networking/firewall-zones-acl.md)
 
 ## Security Design
 
 * **Per-Host & Per-Client Key Isolation:** No SSH private key is shared across multiple servers or copied between client devices. Compromising or losing a single client device requires revoking only its public key without affecting other workstations or servers.
 * **Dual Independent Admin Channels:**
-  1. **Local Workstation CLI (`admin-mac`):** Dedicated `Ed25519` keys generated locally in `~/.ssh/`, encrypted with passphrases stored in macOS Keychain, never uploaded to any cloud. Serves as an independent out-of-band/CLI channel (and future Ansible control plane).
+  1. **Local Workstation CLI (`admin-mac`):** Dedicated `Ed25519` keys generated locally in `~/.ssh/`, encrypted with passphrases stored in macOS Keychain, never uploaded to any cloud. Serves as an independent local CLI channel (and future Ansible control plane).
   2. **Cross-Device Terminal (`Termius` on Mac, iPhone, iPad):** Separate `Ed25519` keys generated natively inside Termius with 2FA-protected E2E vault sync for mobile and desktop administration over WireGuard.
 * **Password Authentication Disabled:** All nodes reject password and keyboard-interactive logins, accepting only `Ed25519` public-key authentication.
 
@@ -97,5 +97,5 @@ Validated with `sshd -t && systemctl restart ssh` and confirmed via `sshd -T`.
 
 ## 4. Verification Status
 
-* [x] **Positive Key Tests:** Passwordless `Ed25519` authentication verified from both `admin-mac` CLI (`~/.ssh/config` aliases) and Termius (Mac & iOS over WireGuard) across all 4 hosts.
-* [x] **Negative Password Tests:** Forced password attempts (`ssh -o PubkeyAuthentication=no -o PreferredAuthentications=password <host>`) immediately rejected with `Permission denied (publickey)` on all 4 hosts.
+* [x] **Positive Key Tests:** Passwordless `Ed25519` authentication verified from both `admin-mac` CLI (`~/.ssh/config` aliases) and Termius (Mac & iOS over WireGuard) across four hosts in the original checklist (individual host names not recorded).
+* [x] **Negative Password Tests:** Forced password attempts (`ssh -o PubkeyAuthentication=no -o PreferredAuthentications=password <host>`) immediately rejected with `Permission denied (publickey)` on four hosts in the original checklist (individual host names not recorded).
